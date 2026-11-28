@@ -22,3 +22,12 @@ lerobot_commit: b07adcc5e3ce42c26a248236dbb3571f84c28c43
 split:
   split_seed: 0
   val_fraction: 0.1  # per task, by episode; at least 1 val episode per task (same rule as LIBERO)
+
+# P3-0b simulator checks (scripts/p3_0b_probe.py, Kaggle T4). Pass rules fixed before the run (2026-11-28).
+p3_0b:
+  seed: 0                    # env seed for the clip test and the scripted-expert rollouts
+  seed_search: 1000          # reset seeds 0..999 are searched for each MT10 episode's frame-0 env state
+  match_tol: 1.0e-4          # seed match: max abs difference over the 39-D env state at frame 0
+  image_mean_abs_max: 1.0    # PASS: mean abs pixel difference (0-255), env render vs dataset frame 0
+  lowdim_path: data/metaworld_mt10_p3_0b.parquet  # MT10 rows, non-image columns (gitignored)
+  images_path: data/metaworld_mt10_p3_0b_images.parquet  # frame 0 and last frame of one episode per task

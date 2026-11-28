@@ -115,3 +115,13 @@ def test_normalize_round_trip():
     stats = {"mean": [1.0, -2.0], "std": [2.0, 0.0]}
     x = np.array([[3.0, -2.0], [1.0, 5.0]], dtype=np.float32)
     np.testing.assert_allclose(data.unnormalize(data.normalize(x, stats), stats), x, atol=1e-6)
+
+
+def test_chunk_pad_marks_steps_past_episode_end():
+    """Like SmolVLA's action_is_pad: a chunk never crosses into the next episode; steps past the end are pad."""
+    ep = np.array([0, 0, 0, 1, 1])  # episode 0 has 3 frames, episode 1 has 2
+    frames = {"index": np.arange(5), "episode_index": ep}
+    idx, pad = data.chunk_indices(frames, chunk=4)
+    assert idx.tolist() == [[0, 1, 2, 2], [1, 2, 2, 2], [2, 2, 2, 2], [3, 4, 4, 4], [4, 4, 4, 4]]
+    assert pad.tolist() == [[False, False, False, True], [False, False, True, True], [False, True, True, True],
+                            [False, False, True, True], [False, True, True, True]]
