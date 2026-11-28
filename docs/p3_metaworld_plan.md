@@ -49,6 +49,7 @@ Every estimate is scaled from a measured number:
 | P3-3 | Joint models, seed 0: J_shared_s0 and J_sep_s0, trained at once with 2 × 19,047 steps each, so that each embodiment gets about as many samples as its single-embodiment model. Batches are half LIBERO, half Meta-World. Eval: 100 Meta-World + 100 LIBERO episodes each. | T4 x2 | ~7.5 |
 | P3-4 | Joint models, seed 1 (optional). | T4 x2 | ~7.5 |
 
+- Data rule (decided 2026-11-28, from P3-1 on): every dataset download and preprocessing step runs in a Kaggle CPU session and is saved as that version's output; GPU runs attach it as input (`kaggle_run.py --kernel-source`), so the GPU never waits on downloads. P3-0b (already launched) still downloads its MT10 rows on the GPU.
 - Total: about 12.6 GPU-h without P3-4, or about 20 GPU-h with it.
 - This week: 29.75 h at the reset, minus the gallery (0.2), P2-R4 (≤ 0.5) and plain CEM (~4), leaves about 25 h.
 - Code before P3-1: Meta-World data loader, two-dataset sampler, the two head designs and a Meta-World eval. Tests
