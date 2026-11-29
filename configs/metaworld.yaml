@@ -31,3 +31,21 @@ p3_0b:
   image_mean_abs_max: 1.0    # PASS: mean abs pixel difference (0-255), env render vs dataset frame 0
   lowdim_path: data/metaworld_mt10_p3_0b.parquet  # MT10 rows, non-image columns (gitignored)
   images_path: data/metaworld_mt10_p3_0b_images.parquet  # frame 0 and last frame of one episode per task
+
+# P3-0c (decided 2026-11-29; replaces P3-0b's exact-scene check, see docs/deviations.md). Rules fixed before the run,
+# also written in results/p3_0c.md. Data rule: scripts/p3_0c_data.py (Kaggle CPU) saves the inputs; scripts/p3_0c_check.py
+# (Kaggle GPU) attaches them and runs offline.
+p3_0c:
+  data_out: outputs/p3_0c_data          # CPU run's output folder (static_data.npz, hf_cache.tar)
+  # 1. Reference sanity eval: lerobot-eval, LeRobot's MetaworldEnv (500-step limit, episode ends on success)
+  seed: 0                               # lerobot-eval --seed (episode k of a task uses seed + k)
+  n_episodes: 3                         # per MT10 task -> 30 episodes
+  pass_min_successes: 17                # PASS if >= 17/30 (one-sided: >= 70.9 - 15 = 55.9 %)
+  expected_max_successes: 25            # > 25/30 is recorded as "higher than expected", not a failure
+  reference_pct: 70.9                   # (7 x 82.5 + 1 x 41.8 + 2 x 45.0) / 10, SmolVLA 0.45B, paper Table 2 groups
+  vlm_revision: main                    # lerobot loads HuggingFaceTB/SmolVLM2-500M-Video-Instruct by name (no revision)
+  # 2. Static-background check: env render vs dataset frames on pixels that never change in either source
+  render_seeds: 5                       # env renders: reset seeds 0..4 for each MT10 task (50 images)
+  static_range_max: 2                   # a pixel is static if max - min <= 2 (0-255, every channel) across its source's images
+  static_min_fraction: 0.05             # the check needs static pixels on >= 5 % of the image
+  static_mean_abs_max: 1.0              # PASS: mean abs diff (0-255), env median vs dataset median, on static pixels
