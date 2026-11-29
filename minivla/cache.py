@@ -28,10 +28,13 @@ def create(cache_dir, n_rows, n_prefix, n_text, dim, meta: dict) -> dict:
     return arrays
 
 
-def write_rows(arrays, rows, prefix, text, text_mask, frame_index):
+def write_rows(arrays, rows, prefix, text, text_mask, frame_index, keep=None):
     """Write a batch into the given row numbers (batches may arrive in any order).
-    Text shorter than n_text is zero-padded."""
+    Text shorter than n_text is zero-padded. keep: prefix token positions to store (None = all); the
+    MT10 cache leaves out the black wrist image's tokens this way, after the full forward pass."""
     rows = np.asarray(rows)
+    if keep is not None:
+        prefix = prefix[:, np.asarray(keep)]
     t = text.shape[1]
     text_full = np.zeros((len(rows),) + arrays["text"].shape[1:], dtype=np.float16)
     mask_full = np.zeros((len(rows), arrays["text_mask"].shape[1]), dtype=bool)

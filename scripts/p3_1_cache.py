@@ -2,7 +2,8 @@
 
 Needs the output of the CPU run scripts/p3_1_data.py attached (kaggle_run.py --kernel-source); downloads nothing
 (the backbone loads offline from its hf_cache.tar). One camera: the Meta-World image is the main image and the
-wrist image is black (zeros, same size), so the prefix layout is the same as LIBERO's (plan). Cache row i is row i
+wrist image is black (zeros, same size). The forward pass is the same as LIBERO's; the black wrist image's 64 tokens
+are then left out before saving (the model excludes them anyway). Cache row i is row i
 of mt10_lowdim.parquet; frame_index holds the global dataset index.
 
   python -m scripts.p3_1_cache            # parent: layout, two shards (one per GPU), checks, report
@@ -80,6 +81,7 @@ def build_shard(k, cfg):
     _, _, dataset_index, task_index, tasks, parts = load_inputs()
     out_dir = Path(cfg["p3_1"]["cache_dir"])
     arrays = {name: np.load(out_dir / f"{name}.npy", mmap_mode="r+") for name in cache.SPECS}
+    keep = json.loads((out_dir / "meta.json").read_text())["prefix_keep_positions"]
     bb = Backbone(bcfg["name"], bcfg["revision"], bcfg["num_layers"])
     loader = DataLoader(FrameBatches(parts[k::n], dataset_index, task_index, tasks, bcfg["name"], bcfg["revision"]),
                         batch_size=None, num_workers=max(1, os.cpu_count() // n), prefetch_factor=4)
@@ -87,7 +89,8 @@ def build_shard(k, cfg):
     for i, (rows, batch) in enumerate(loader):
         rows = np.asarray(rows)
         pre, txt, mask = bb.split(bb.forward(batch), batch)
-        cache.write_rows(arrays, rows, pre.cpu().numpy(), txt.cpu().numpy(), mask.cpu().numpy(), dataset_index[rows])
+        cache.write_rows(arrays, rows, pre.cpu().numpy(), txt.cpu().numpy(), mask.cpu().numpy(), dataset_index[rows],
+                         keep=keep)  # full forward as for LIBERO; the black wrist image's tokens are not stored
         done += len(rows)
         if i % 100 == 0:
             print(f"{done} frames, {done / (time.time() - t0):.1f} frames/s", flush=True)
@@ -141,7 +144,9 @@ def main():
           len(img_pos) == 128 and all(np.array_equal(np.flatnonzero(r[:P].numpy() == bb.image_token_id), img_pos)
                                       for r in lay["input_ids"]), f"{len(img_pos)}")
     n_text = max(text_len.values())
-    need_gb = cache.size_gb(n_frames, P + n_text, dim)
+    wrist_pos = img_pos[64:]
+    keep = np.setdiff1d(np.arange(P), wrist_pos)  # sorted prefix positions that are stored
+    need_gb = cache.size_gb(n_frames, len(keep) + n_text, dim)
     out_dir = Path(pcfg["cache_dir"])
     out_dir.mkdir(parents=True, exist_ok=True)
     free_gb = shutil.disk_usage(out_dir.resolve()).free / 1e9
@@ -156,8 +161,9 @@ def main():
             "prompt": "<image><image>{instruction}", "wrist": "black (zeros, same size as the main image)",
             "rows": "row i == mt10_lowdim.parquet row i; frame_index = global dataset index",
             "dtype": "float16", "code_commit": commit, "text_len_by_task": text_len,
-            "wrist_token_positions": img_pos[64:].tolist()}  # the black wrist image's tokens, masked in the expert
-    arrays = cache.create(out_dir, n_frames, P, n_text, dim, meta)
+            "full_prefix_len": int(P), "dropped_positions": wrist_pos.tolist(),  # the black wrist image's tokens
+            "prefix_keep_positions": keep.tolist()}  # stored prefix token j = full prefix position keep[j]
+    arrays = cache.create(out_dir, n_frames, len(keep), n_text, dim, meta)
     for x in arrays.values():
         x.flush()
     del arrays
@@ -189,10 +195,14 @@ def main():
     txt_c = torch.from_numpy(np.array(c["text"][rows])).cuda()
     mask_c = torch.from_numpy(np.array(c["text_mask"][rows])).cuda()
     check(f"cached text masks == online text masks ({N_CHECK} frames)", torch.equal(mask_c, mask_on))
+    check("stored prefix tokens = full prefix minus the 64 wrist-image tokens",
+          pre_c.shape[1] == len(keep) == P - 64, f"{pre_c.shape[1]} of {P}")
+    pre_on = pre_on[:, torch.as_tensor(keep, device=pre_on.device)]  # compare at the kept positions
     p_abs, p_cos = compare(pre_c, pre_on)
     t_abs, t_cos = compare(txt_c, txt_on, mask_c)
     scale = pre_on.float().abs().max().item()
-    check(f"fp16: cached == online, prefix tokens, min cos >= 0.9999 ({N_CHECK} frames)", p_cos >= 0.9999,
+    check(f"fp16: cached == online full output at the kept positions, prefix tokens, min cos >= 0.9999 "
+          f"({N_CHECK} frames)", p_cos >= 0.9999,
           f"max abs {p_abs:.2e} (largest |feature| {scale:.1f}), min cos {p_cos:.6f}")
     check(f"fp16: cached == online, text tokens, min cos >= 0.9999 ({N_CHECK} frames)", t_cos >= 0.9999,
           f"max abs {t_abs:.2e}, min cos {t_cos:.6f}")
@@ -217,8 +227,9 @@ def main():
     L += ["", "## Cache", "", "| Item | Value |", "|---|---|"]
     L += [f"| {k} | {v} |" for k, v in [
         ("Location in the version output", f"`/kaggle/working/{out_dir}/`"),
-        ("Rows (frames)", n_frames), ("Prefix tokens P", P), ("Text tokens (padded)", n_text), ("Dim", dim),
-        ("Wrist image", meta["wrist"]), ("Size on disk", f"{on_disk:.2f} GB"), ("Code commit", f"`{commit[:12]}`"),
+        ("Rows (frames)", n_frames), ("Prefix tokens stored / full", f"{len(keep)} / {P}"),
+        ("Text tokens (padded)", n_text), ("Dim", dim),
+        ("Wrist image", f"{meta['wrist']}; its 64 tokens computed, not stored (positions {wrist_pos[0]}-{wrist_pos[-1]})"), ("Size on disk", f"{on_disk:.2f} GB"), ("Code commit", f"`{commit[:12]}`"),
         ("Build minutes (both shards)", f"{build_min:.1f}"), ("Frames per second", f"{n_frames / (build_min * 60):.1f}"),
         ("Shards (one per GPU) / DataLoader workers each", f"{pcfg['shards']} / {max(1, os.cpu_count() // pcfg['shards'])}"),
         ("GPU", f"{torch.cuda.get_device_name(0)} x {torch.cuda.device_count()}")]]

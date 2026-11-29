@@ -25,7 +25,8 @@ from minivla.backbone import Backbone  # noqa: E402
 from minivla.config import load_config, seed_everything  # noqa: E402
 from minivla.eval_libero import Policy, summary_lines  # noqa: E402
 from minivla.eval_metaworld import EASY, evaluate, gate  # noqa: E402
-from minivla.train import prepare_mw, setup_determinism, train, zero_baseline_l1  # noqa: E402
+from minivla.train import (meminfo_gb, prepare_mw, proc_status_gb, setup_determinism, step_time, train,  # noqa: E402
+                           warm_page_cache, zero_baseline_l1)
 
 SPLIT = Path("results/p3_mt10_split_stats.json")
 
@@ -45,25 +46,44 @@ def main(run_path):
 
     # train
     d, train_rows, val_rows, stats = prepare_mw(cfg)
-    check("wrist tokens masked: 64 of the prefix tokens", int((~d.prefix_mask).sum()) == 64,
-          f"{int((~d.prefix_mask).sum())} of {d.n_prefix}")
+    check("cache holds no wrist-image tokens (64 left out at build time)",
+          d.meta["full_prefix_len"] - d.n_prefix == 64 == len(d.meta["dropped_positions"]),
+          f"{d.n_prefix} of {d.meta['full_prefix_len']} prefix tokens stored")
     baseline = zero_baseline_l1(d, val_rows)
+    mem = {"min_available_gb": meminfo_gb("MemAvailable"), "max_page_cache_gb": meminfo_gb("Cached")}
+
+    def sample_memory(step):
+        mem["min_available_gb"] = min(mem["min_available_gb"], meminfo_gb("MemAvailable"))
+        mem["max_page_cache_gb"] = max(mem["max_page_cache_gb"], meminfo_gb("Cached"))
+
     t0 = time.time()
-    expert, head, hist = train(cfg, d, train_rows, val_rows, steps, out / "metrics.csv", seed=cfg["seed"])
+    expert, head, hist = train(cfg, d, train_rows, val_rows, steps, out / "metrics.csv", seed=cfg["seed"],
+                               max_minutes=cfg["train"]["max_minutes"], on_log=sample_memory)
     train_min = (time.time() - t0) / 60
+    mem.update(peak_rss_gb=proc_status_gb("VmHWM"), rss_anon_gb=proc_status_gb("RssAnon"),
+               rss_file_gb=proc_status_gb("RssFile"), ram_total_gb=meminfo_gb("MemTotal"))
+
+    # speed: training read rows from the memmap per batch; compare with the same steps on a warmed cache
+    warm_page_cache(d.files)
+    warm_sps = step_time(cfg, d, train_rows, cfg["train"]["speed_check_steps"], seed=cfg["seed"])
+    train_sps, first_sps = hist[-1][4], hist[0][4]
+    check("memmap training speed within 20 % of a warmed cache (s/step, validation excluded)",
+          train_sps <= 1.2 * warm_sps, f"{train_sps:.4f} vs {warm_sps:.4f} s/step ({train_sps / warm_sps:.2f}x); "
+          f"first {hist[0][0]} steps {first_sps:.4f} s/step")
     check("trained exactly S steps; final checkpoint is the one evaluated", hist[-1][0] == steps, f"S = {steps}")
     check("final val L1 < mean-chunk baseline", hist[-1][2] < baseline, f"{hist[-1][2]:.4f} vs {baseline:.4f}")
     torch.save({"expert": expert.state_dict(), "stats": stats, "cfg": cfg, "cache_meta": d.meta, "step": steps,
-                "prefix_mask": d.prefix_mask}, out / "final.pt")
-    n_prefix, n_text, prefix_mask, cache_info = d.n_prefix, d.n_text, d.prefix_mask, d.describe()
+                "prefix_keep": d.meta["prefix_keep_positions"]}, out / "final.pt")
+    n_prefix, n_text, keep, cache_info = d.n_prefix, d.n_text, d.meta["prefix_keep_positions"], d.describe()
+    full_prefix = d.meta["full_prefix_len"]
     del d
     gc.collect()
 
     # evaluate the final checkpoint
     bb = Backbone(cfg["backbone"]["name"], cfg["backbone"]["revision"], cfg["backbone"]["num_layers"])
-    check("online backbone prefix length == cache prefix length", bb.prefix_len == n_prefix,
-          f"{bb.prefix_len} vs {n_prefix}")
-    rows = evaluate(cfg, Policy(cfg, expert, head, bb, n_text, stats, prefix_mask), name,
+    check("online backbone prefix length == the cache's full prefix length", bb.prefix_len == full_prefix,
+          f"{bb.prefix_len} vs {full_prefix} (of which {n_prefix} stored)")
+    rows = evaluate(cfg, Policy(cfg, expert, head, bb, n_text, stats, keep), name,
                     Path("results/eval") / f"{name}.csv", out / "videos", mt10)
     n_expected = len(mt10) * cfg["eval"]["episodes_per_task"]
     check("every eval episode ran", len(rows) == n_expected, f"{len(rows)} / {n_expected}")
@@ -76,9 +96,15 @@ def main(run_path):
          f"- Config: head `{cfg['head']}`, language {cfg['use_language']}, seed {cfg['seed']}, S = {steps} steps, "
          f"batch {cfg['train']['batch']}, state/action dims {cfg['model']['state_dim']}/{cfg['model']['act_dim']}; "
          f"GPU {torch.cuda.get_device_name()}",
-         f"- Data: MT10 cache (wrist tokens masked), P3-0b split ({len(train_rows)} train rows) and stats "
+         f"- Data: MT10 cache (wrist-image tokens not stored), P3-0b split ({len(train_rows)} train rows) and stats "
          f"(actions clipped to the env bounds)",
-         f"- Training: {train_min:.1f} min ({hist[-1][4]:.4f} s/step); {cache_info}",
+         f"- Training: {train_min:.1f} min ({hist[-1][4]:.4f} s/step without validation); {cache_info}",
+         f"- Memory during training: peak resident set (VmHWM, memmap pages included) {mem['peak_rss_gb']:.2f} GB; "
+         f"at the end anonymous {mem['rss_anon_gb']:.2f} GB, file-backed {mem['rss_file_gb']:.2f} GB; "
+         f"system: min MemAvailable {mem['min_available_gb']:.1f} GB, max page cache {mem['max_page_cache_gb']:.1f} GB "
+         f"of {mem['ram_total_gb']:.1f} GB RAM",
+         f"- Speed: memmap training {train_sps:.4f} s/step vs warmed cache {warm_sps:.4f} s/step "
+         f"({cfg['train']['speed_check_steps']}-step benchmark after training), ratio {train_sps / warm_sps:.2f}",
          f"- Val L1 (normalized, fixed subset) at the final step: {hist[-1][2]:.4f}; mean-chunk baseline {baseline:.4f}",
          f"- Eval: LeRobot's MetaworldEnv, {cfg['eval']['episodes_per_task']} episodes per task, reset seed "
          f"{cfg['eval']['eval_seed']} + episode, n_action_steps {cfg['eval']['n_action_steps']}, final checkpoint only",

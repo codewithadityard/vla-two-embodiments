@@ -14,3 +14,6 @@ eval:
 gate:                     # docs/p3_metaworld_plan.md, decided 2026-11-29 before P3-1
   min_episodes: 6         # "most episodes": >= 6 of 10
   min_easy_tasks: 4       # of the 7 easy MT10 tasks
+train:
+  max_minutes: 120        # stop if training takes longer (quota guard; LIBERO's 19,047 steps took about 50 min per model, two at once (plan))
+  speed_check_steps: 300  # warmed-cache benchmark after training, for the memmap speed check (<= 20 % slower)

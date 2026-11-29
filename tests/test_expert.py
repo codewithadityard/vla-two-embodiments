@@ -136,23 +136,22 @@ def test_metaworld_dims_4d_state_and_action():
     assert e(feats, mask, torch.randn(B, 4, device=DEV), x_t, t).shape == (B, 50, 4)
 
 
-def test_cached_data_prefix_mask_reaches_the_batch(tmp_path):
+def test_cached_data_without_warmup_reads_the_memmap(tmp_path):
     import numpy as np
     from minivla import cache
     from minivla.train import CachedData
     n, P, n_text, dim = 6, 5, 3, 8
+    rng = np.random.default_rng(0)
+    prefix = rng.standard_normal((n, P, dim)).astype(np.float16)
     arrays = cache.create(tmp_path, n, P, n_text, dim, {})
-    cache.write_rows(arrays, np.arange(n), np.ones((n, P, dim), np.float16), np.ones((n, 2, dim), np.float16),
-                     np.ones((n, 2), bool), np.arange(n))
+    cache.write_rows(arrays, np.arange(n), prefix, np.ones((n, 2, dim), np.float16), np.ones((n, 2), bool), np.arange(n))
     for a in arrays.values():
         a.flush()
     frames = {"index": np.arange(n), "episode_index": np.array([0, 0, 0, 1, 1, 1]),
               "state": np.zeros((n, 4), np.float32), "action": np.zeros((n, 4), np.float32)}
     stats = {k: {"mean": [0.0] * 4, "std": [1.0] * 4} for k in ["state", "action"]}
-    pm = np.array([True, True, False, False, True])
-    d = CachedData(tmp_path, frames, stats, True, 4, DEV, prefix_mask=pm)
-    _, mask, _, _, _ = d.batch([0, 4])
-    assert mask[:, :P].cpu().numpy().tolist() == [pm.tolist()] * 2
-    assert mask[:, P:].cpu().numpy().tolist() == [[True, True, False]] * 2
-    d_all = CachedData(tmp_path, frames, stats, True, 4, DEV)  # default: every prefix token kept (LIBERO)
-    assert d_all.batch([0])[1][:, :P].all()
+    d = CachedData(tmp_path, frames, stats, True, 4, DEV, warm=False)
+    assert isinstance(d.prefix, np.memmap) and d.load_min == 0
+    feats, mask, _, _, _ = d.batch([4, 0])
+    assert torch.equal(feats[:, :P].cpu(), torch.from_numpy(prefix[[0, 4]]))
+    assert mask[:, :P].all() and mask[:, P:].cpu().numpy().tolist() == [[True, True, False]] * 2

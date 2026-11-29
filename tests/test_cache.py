@@ -27,3 +27,21 @@ def test_round_trip_with_text_padding(tmp_path):
 
 def test_size_gb():
     assert cache.size_gb(n_rows=1000, n_tokens=10, dim=100) == 1000 * 10 * 100 * 2 / 1e9
+
+
+def test_stored_prefix_equals_kept_positions_of_the_full_output(tmp_path):
+    """MT10 cache: the full forward output is written with keep=...; what is read back must equal
+    full[:, keep] exactly (the dropped wrist-token positions are simply not stored)."""
+    rng = np.random.default_rng(0)
+    n, P, dim = 4, 10, 3
+    drop = [3, 4, 5, 6]  # stand-in for the black wrist image's token positions
+    keep = np.setdiff1d(np.arange(P), drop)
+    full = rng.standard_normal((n, P, dim)).astype(np.float16)
+    arrays = cache.create(tmp_path, n_rows=n, n_prefix=len(keep), n_text=2, dim=dim, meta={})
+    cache.write_rows(arrays, np.arange(n), full, np.zeros((n, 2, dim)), np.ones((n, 2), bool), np.arange(n), keep=keep)
+    for a in arrays.values():
+        a.flush()
+    del arrays
+    _, c = cache.open_cache(tmp_path)
+    assert c["prefix"].shape == (n, P - len(drop), dim)
+    np.testing.assert_array_equal(c["prefix"], full[:, keep])

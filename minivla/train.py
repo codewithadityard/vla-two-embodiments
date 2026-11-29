@@ -63,30 +63,36 @@ def warm_page_cache(paths, block=64 << 20):
 
 
 class CachedData:
-    """Cached features (memory-mapped, warmed into the shared page cache) + normalized state/action chunks."""
+    """Cached features (memory-mapped) + normalized state/action chunks.
 
-    def __init__(self, cache_dir, frames, stats, use_language, chunk, device, prefix_mask=None):
+    warm=True (LIBERO runs): read the files once so the OS page cache holds them before training.
+    warm=False (P3, decided 2026-11-29 for joint-training memory): no warm-up; each batch reads its rows from the
+    memmap, and the OS keeps in the page cache whatever RAM allows."""
+
+    def __init__(self, cache_dir, frames, stats, use_language, chunk, device, warm=True):
         self.meta, c = cache.open_cache(cache_dir)
-        self.use_language, self.device = use_language, device
+        self.use_language, self.device, self.warm = use_language, device, warm
         files = [Path(cache_dir) / "prefix.npy"] + ([Path(cache_dir) / "text.npy"] if use_language else [])
+        self.files = files
         self.need_gb = sum(f.stat().st_size for f in files) / 1e9
         t = time.time()
-        warm_page_cache(files)
+        if warm:
+            warm_page_cache(files)
         self.load_min = (time.time() - t) / 60
         self.ram_gb, self.page_cache_gb = meminfo_gb("MemTotal"), meminfo_gb("Cached")
         self.prefix = c["prefix"]
         self.text = c["text"] if use_language else None
         self.text_mask = np.asarray(c["text_mask"])
         self.n_prefix, self.n_text, self.dim = self.meta["n_prefix"], self.meta["n_text"], self.meta["dim"]
-        # False = prefix token left out of cross-attention (Meta-World: the black wrist image's tokens)
-        self.prefix_mask = np.ones(self.n_prefix, bool) if prefix_mask is None else np.asarray(prefix_mask, bool)
         self.state = data.normalize(frames["state"], stats["state"]).astype(np.float32)
         self.actions = data.normalize(frames["action"], stats["action"]).astype(np.float32)
         self.chunk_idx, self.pad = data.chunk_indices(frames, chunk)
-        print(f"cache: warmed {self.need_gb:.1f} GB in {self.load_min:.1f} min; page cache {self.page_cache_gb:.1f} GB "
-              f"of {self.ram_gb:.1f} GB RAM", flush=True)
+        print(f"cache: {self.need_gb:.1f} GB, {'warmed in %.1f min' % self.load_min if warm else 'not warmed'}; "
+              f"page cache {self.page_cache_gb:.1f} GB of {self.ram_gb:.1f} GB RAM", flush=True)
 
     def describe(self):
+        if not self.warm:
+            return f"cache memory-mapped ({self.need_gb:.1f} GB), not warmed: rows read from disk per batch"
         return (f"cache memory-mapped, warmed into the page cache ({self.need_gb:.1f} GB read in {self.load_min:.1f} min; "
                 f"page cache {self.page_cache_gb:.1f} GB of {self.ram_gb:.1f} GB RAM after warming)")
 
@@ -101,7 +107,7 @@ class CachedData:
             text_mask = np.zeros((b, self.n_text), bool)
         to = lambda x: torch.from_numpy(np.ascontiguousarray(x)).to(self.device, non_blocking=True)
         feats = to(np.concatenate([prefix, text], axis=1))
-        mask = to(np.concatenate([np.broadcast_to(self.prefix_mask, (b, self.n_prefix)), text_mask], axis=1))
+        mask = to(np.concatenate([np.ones((b, self.n_prefix), bool), text_mask], axis=1))
         return feats, mask, to(self.state[rows]), to(self.actions[self.chunk_idx[rows]]), to(self.pad[rows])
 
 
@@ -151,8 +157,19 @@ def zero_baseline_l1(d, rows, batch=256):
     return total / n
 
 
-def train(cfg, d, train_rows, val_rows, steps, log_path, seed, log_every=250):
-    """Train for exactly `steps` steps. Returns (expert, head, history rows)."""
+def proc_status_gb(key):
+    """A /proc/self/status field in GB: VmHWM = peak resident set (anonymous + file-backed pages, memmaps included),
+    VmRSS / RssAnon / RssFile = current."""
+    for line in open("/proc/self/status"):
+        if line.startswith(key + ":"):
+            return int(line.split()[1]) / 1e6
+    return float("nan")
+
+
+def train(cfg, d, train_rows, val_rows, steps, log_path, seed, log_every=250, max_minutes=None, on_log=None):
+    """Train for exactly `steps` steps. Returns (expert, head, history rows).
+    sec_per_step excludes the time spent in validation. max_minutes: stop with an error if training takes longer
+    (protects the GPU quota); on_log(step) is called at every log row (e.g. to sample memory)."""
     tr = cfg["train"]
     torch.manual_seed(seed)
     expert, head = make_expert_and_head(cfg, d.n_prefix + d.n_text, d.dim)
@@ -163,7 +180,7 @@ def train(cfg, d, train_rows, val_rows, steps, log_path, seed, log_every=250):
         opt, lambda s: lr_factor(s, tr["warmup"], steps, tr["lr"], tr["final_lr"]))
     scaler = torch.amp.GradScaler("cuda")
     rng = np.random.default_rng(seed)
-    history, running, t0 = [], [], time.time()
+    history, running, t0, val_sec = [], [], time.time(), 0.0
     Path(log_path).parent.mkdir(parents=True, exist_ok=True)
     with open(log_path, "w", newline="") as f:
         w = csv.writer(f)
@@ -180,16 +197,47 @@ def train(cfg, d, train_rows, val_rows, steps, log_path, seed, log_every=250):
             scaler.update()
             sched.step()
             running.append(loss.item())
+            if max_minutes is not None and (time.time() - t0) / 60 > max_minutes:
+                raise RuntimeError(f"training over {max_minutes} min at step {step}: stopped to protect the quota")
             if step % log_every == 0 or step == steps:
+                tv = time.time()
                 v = val_l1(expert, head, d, val_rows, cfg["split"]["split_seed"]) \
                     if step % tr["val_every"] == 0 or step == steps else ""
-                row = [step, float(np.mean(running)), v, sched.get_last_lr()[0], (time.time() - t0) / step]
+                val_sec += time.time() - tv
+                row = [step, float(np.mean(running)), v, sched.get_last_lr()[0], (time.time() - t0 - val_sec) / step]
+                if on_log is not None:
+                    on_log(step)
                 w.writerow(row)
                 f.flush()
                 history.append(row)
                 print(f"step {step}/{steps} loss {row[1]:.4f} val_l1 {v} lr {row[3]:.2e} {row[4]:.3f}s/step", flush=True)
                 running = []
     return expert, head, history
+
+
+def step_time(cfg, d, rows, n, seed):
+    """Mean seconds per training step (data + forward + backward + update) of a throwaway expert, over n steps after
+    10 warm-up steps; the same work as one step of train(). Used to compare memmap reads with a warmed cache."""
+    tr = cfg["train"]
+    torch.manual_seed(seed)
+    expert, head = make_expert_and_head(cfg, d.n_prefix + d.n_text, d.dim)
+    expert = expert.to(d.device).train()
+    opt = torch.optim.AdamW(expert.parameters(), lr=tr["lr"])
+    scaler = torch.amp.GradScaler("cuda")
+    rng = np.random.default_rng(seed)
+    for i in range(n + 10):
+        if i == 10:
+            torch.cuda.synchronize()
+            t0 = time.time()
+        feats, mask, state, actions, pad = d.batch(rng.choice(rows, tr["batch"]))
+        with torch.autocast("cuda", dtype=torch.float16):
+            loss = head.loss(expert, feats, mask, state, actions, pad)
+        opt.zero_grad(set_to_none=True)
+        scaler.scale(loss).backward()
+        scaler.step(opt)
+        scaler.update()
+    torch.cuda.synchronize()
+    return (time.time() - t0) / n
 
 
 def prepare(cfg, device="cuda"):
@@ -212,7 +260,8 @@ def prepare(cfg, device="cuda"):
 def prepare_mw(cfg, split_path="results/p3_mt10_split_stats.json", device="cuda"):
     """Meta-World MT10 inputs on Kaggle: MT10 cache + its low-dim table; the split and the train stats fixed in P3-0b
     (never-successful demos excluded; actions clipped to the env bounds for the stats and the training targets).
-    The black wrist image's tokens are masked out. Returns (data, train_rows, val_rows, stats)."""
+    The cache holds no wrist-image tokens (left out at build time) and is memory-mapped without a warm-up.
+    Returns (data, train_rows, val_rows, stats)."""
     import json
     split = json.loads(Path(split_path).read_text())
     cache_dir = Path(find_input("mt10_cache/prefix.npy")).parent
@@ -225,10 +274,9 @@ def prepare_mw(cfg, split_path="results/p3_mt10_split_stats.json", device="cuda"
         for k in ["mean", "std"]:
             if not np.allclose(again[name][k], stats[name][k], rtol=0, atol=1e-6):
                 raise ValueError(f"{name} {k}: frames give {again[name][k]}, P3-0b split file has {stats[name][k]}")
-    meta = json.loads((cache_dir / "meta.json").read_text())
-    prefix_mask = np.ones(meta["n_prefix"], bool)
-    prefix_mask[meta["wrist_token_positions"]] = False
-    d = CachedData(cache_dir, frames, stats, cfg["use_language"], cfg["model"]["chunk"], device, prefix_mask)
+    d = CachedData(cache_dir, frames, stats, cfg["use_language"], cfg["model"]["chunk"], device, warm=False)
+    if d.n_prefix != len(d.meta["prefix_keep_positions"]):
+        raise ValueError("cache prefix length != number of kept prefix positions in its meta")
     check_cache_meta(d.meta, cfg)
     train_rows = np.flatnonzero(np.isin(frames["episode_index"], split["train"]))
     val_all = np.flatnonzero(np.isin(frames["episode_index"], split["val"]))
