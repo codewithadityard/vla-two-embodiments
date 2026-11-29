@@ -125,3 +125,19 @@ def test_chunk_pad_marks_steps_past_episode_end():
     assert idx.tolist() == [[0, 1, 2, 2], [1, 2, 2, 2], [2, 2, 2, 2], [3, 4, 4, 4], [4, 4, 4, 4]]
     assert pad.tolist() == [[False, False, False, True], [False, False, True, True], [False, True, True, True],
                             [False, False, True, True], [False, True, True, True]]
+
+
+def test_to_local_rows_reindexes_a_subset():
+    import pyarrow as pa
+    # episodes 7 (global 10-12) and 3 (global 4-5), stored out of order
+    t = pa.table({"index": [11, 4, 10, 12, 5], "episode_index": [7, 3, 7, 7, 3]})
+    out = data.to_local_rows(t)
+    assert out["index"].to_pylist() == [0, 1, 2, 3, 4]
+    assert out["dataset_index"].to_pylist() == [4, 5, 10, 11, 12]
+    assert out["episode_index"].to_pylist() == [3, 3, 7, 7, 7]
+
+
+def test_to_local_rows_rejects_a_gap_inside_an_episode():
+    import pyarrow as pa
+    with pytest.raises(ValueError):
+        data.to_local_rows(pa.table({"index": [0, 1, 3], "episode_index": [0, 0, 0]}))

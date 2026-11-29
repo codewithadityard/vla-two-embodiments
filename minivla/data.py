@@ -57,6 +57,21 @@ def fetch_sample(repo_id, revision, meta_dir, episodes, out_path):
     pq.write_table(pa.concat_tables(parts), out_path)
 
 
+def to_local_rows(table):
+    """A subset of a dataset (e.g. MT10 out of MT50) -> rows 0..N-1, so cache row i == table row i.
+
+    Sorts by the global `index`, keeps it as `dataset_index`, and sets `index` to 0..N-1. chunk_indices
+    then works unchanged. Raises if an episode's frames are not contiguous in the global index.
+    """
+    table = table.sort_by("index")
+    g, ep = table["index"].to_numpy(), table["episode_index"].to_numpy()
+    starts = np.r_[True, ep[1:] != ep[:-1]]
+    if len(np.unique(ep)) != starts.sum() or np.any(np.diff(g)[~starts[1:]] != 1):
+        raise ValueError("episodes must be contiguous runs of consecutive global indices")
+    table = table.append_column("dataset_index", table["index"])
+    return table.set_column(table.schema.get_field_index("index"), "index", pa.array(np.arange(len(g))))
+
+
 # ---------- reading local copies ----------
 
 def _vector(column) -> np.ndarray:

@@ -49,3 +49,13 @@ p3_0c:
   static_range_max: 2                   # a pixel is static if max - min <= 2 (0-255, every channel) across its source's images
   static_min_fraction: 0.05             # the check needs static pixels on >= 5 % of the image
   static_mean_abs_max: 1.0              # PASS: mean abs diff (0-255), env median vs dataset median, on static pixels
+
+# P3-1: MT10 feature cache (same format as LIBERO's M2 cache). Data rule: scripts/p3_1_data.py (Kaggle CPU) saves the
+# MT10 rows, instructions and an offline copy of the backbone; scripts/p3_1_cache.py (Kaggle GPU) builds the cache.
+p3_1:
+  data_out: outputs/p3_1_data     # CPU output: images/part-*.parquet, mt10_lowdim.parquet, mt10_tasks.json, hf_cache.tar
+  n_frames: 41911                 # MT10 frames, from docs/data_report_metaworld.md (P3-0a); checked in both runs
+  max_output_gb: 18               # stop before Kaggle's 20 GB output limit
+  cache_dir: outputs/mt10_cache   # GPU output: the cache (prefix.npy, text.npy, text_mask.npy, frame_index.npy, meta.json)
+  wrist: black                    # one camera: the wrist image is black, same size as the main image (plan); masked in the expert
+  shards: 2                       # one per T4
