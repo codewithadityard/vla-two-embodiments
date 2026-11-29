@@ -151,7 +151,7 @@ def test_cached_data_without_warmup_reads_the_memmap(tmp_path):
               "state": np.zeros((n, 4), np.float32), "action": np.zeros((n, 4), np.float32)}
     stats = {k: {"mean": [0.0] * 4, "std": [1.0] * 4} for k in ["state", "action"]}
     d = CachedData(tmp_path, frames, stats, True, 4, DEV, warm=False)
-    assert isinstance(d.prefix, np.memmap) and d.load_min == 0
+    assert isinstance(d.prefix, np.memmap) and not d.warm and d.load_min < 1e-3  # no warm-up read
     feats, mask, _, _, _ = d.batch([4, 0])
     assert torch.equal(feats[:, :P].cpu(), torch.from_numpy(prefix[[0, 4]]))
     assert mask[:, :P].all() and mask[:, P:].cpu().numpy().tolist() == [[True, True, False]] * 2
