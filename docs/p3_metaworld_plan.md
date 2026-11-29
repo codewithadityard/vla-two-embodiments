@@ -50,6 +50,7 @@ Every estimate is scaled from a measured number:
 | P3-4 | Joint models, seed 1 (optional). | T4 x2 | ~7.5 |
 
 - Data rule (decided 2026-11-28, from P3-1 on): every dataset download and preprocessing step runs in a Kaggle CPU session and is saved as that version's output; GPU runs attach it as input (`kaggle_run.py --kernel-source`), so the GPU never waits on downloads. P3-0b (already launched) still downloads its MT10 rows on the GPU.
+- Baseline gate (decided 2026-11-29, before P3-1; replaces the P3-0c reference eval as the go/no-go): P3-3 and P3-4 (joint models) run only if the Meta-World-only baseline from P3-2 succeeds in most episodes (more than half: >= 6 of its 10 eval episodes per task) on at least 4 of the 7 easy MT10 tasks (LeRobot's lists: button-press-topdown, door-open, drawer-close, drawer-open, reach, window-close, window-open). The gate is read from M_s0's own P3-2 eval (one seed first, decision of 2026-11-28), with no extra eval and nothing chosen by it. If the gate fails, stop and report.
 - Total: about 12.6 GPU-h without P3-4, or about 20 GPU-h with it.
 - This week: 29.75 h at the reset, minus the gallery (0.2), P2-R4 (≤ 0.5) and plain CEM (~4), leaves about 25 h.
 - Code before P3-1: Meta-World data loader, two-dataset sampler, the two head designs and a Meta-World eval. Tests
