@@ -65,7 +65,7 @@ def warm_page_cache(paths, block=64 << 20):
 class CachedData:
     """Cached features (memory-mapped, warmed into the shared page cache) + normalized state/action chunks."""
 
-    def __init__(self, cache_dir, frames, stats, use_language, chunk, device):
+    def __init__(self, cache_dir, frames, stats, use_language, chunk, device, prefix_mask=None):
         self.meta, c = cache.open_cache(cache_dir)
         self.use_language, self.device = use_language, device
         files = [Path(cache_dir) / "prefix.npy"] + ([Path(cache_dir) / "text.npy"] if use_language else [])
@@ -78,6 +78,8 @@ class CachedData:
         self.text = c["text"] if use_language else None
         self.text_mask = np.asarray(c["text_mask"])
         self.n_prefix, self.n_text, self.dim = self.meta["n_prefix"], self.meta["n_text"], self.meta["dim"]
+        # False = prefix token left out of cross-attention (Meta-World: the black wrist image's tokens)
+        self.prefix_mask = np.ones(self.n_prefix, bool) if prefix_mask is None else np.asarray(prefix_mask, bool)
         self.state = data.normalize(frames["state"], stats["state"]).astype(np.float32)
         self.actions = data.normalize(frames["action"], stats["action"]).astype(np.float32)
         self.chunk_idx, self.pad = data.chunk_indices(frames, chunk)
@@ -99,13 +101,14 @@ class CachedData:
             text_mask = np.zeros((b, self.n_text), bool)
         to = lambda x: torch.from_numpy(np.ascontiguousarray(x)).to(self.device, non_blocking=True)
         feats = to(np.concatenate([prefix, text], axis=1))
-        mask = to(np.concatenate([np.ones((b, self.n_prefix), bool), text_mask], axis=1))
+        mask = to(np.concatenate([np.broadcast_to(self.prefix_mask, (b, self.n_prefix)), text_mask], axis=1))
         return feats, mask, to(self.state[rows]), to(self.actions[self.chunk_idx[rows]]), to(self.pad[rows])
 
 
 def make_expert_and_head(cfg, n_feat_tokens, feat_dim):
     m, flow = cfg["model"], cfg["head"] == "flow"
-    expert = ActionExpert(feat_dim, n_feat_tokens, chunk=m["chunk"], d=m["d_model"], layers=m["layers"],
+    expert = ActionExpert(feat_dim, n_feat_tokens, state_dim=m.get("state_dim", 8), act_dim=m.get("act_dim", 7),
+                          chunk=m["chunk"], d=m["d_model"], layers=m["layers"],
                           heads=m["heads"], ffn=m["ffn"], dropout=m["dropout"], flow=flow)
     head = FlowMatchingHead(cfg["flow"]["steps"], cfg["flow"]["beta_a"], cfg["flow"]["beta_b"]) if flow else RegressionHead()
     return expert, head
@@ -201,6 +204,34 @@ def prepare(cfg, device="cuda"):
     train_rows = np.flatnonzero(np.isin(frames["episode_index"], train_eps))
     val_all = np.flatnonzero(np.isin(frames["episode_index"], val_eps))
     # same fixed val subset for every run (depends only on split_seed)
+    val_rows = np.sort(np.random.default_rng(cfg["split"]["split_seed"]).choice(
+        val_all, min(cfg["train"]["val_samples"], len(val_all)), replace=False))
+    return d, train_rows, val_rows, stats
+
+
+def prepare_mw(cfg, split_path="results/p3_mt10_split_stats.json", device="cuda"):
+    """Meta-World MT10 inputs on Kaggle: MT10 cache + its low-dim table; the split and the train stats fixed in P3-0b
+    (never-successful demos excluded; actions clipped to the env bounds for the stats and the training targets).
+    The black wrist image's tokens are masked out. Returns (data, train_rows, val_rows, stats)."""
+    import json
+    split = json.loads(Path(split_path).read_text())
+    cache_dir = Path(find_input("mt10_cache/prefix.npy")).parent
+    frames = data.load_frames(find_input("p3_1_data/mt10_lowdim.parquet"))
+    if split["actions_clipped_to_env_bounds"]:
+        frames["action"] = np.clip(frames["action"], split["action_low"], split["action_high"]).astype(np.float32)
+    stats = split["stats"]
+    again = data.train_stats(frames, split["train"])  # the frozen stats must be what these frames give
+    for name in stats:
+        for k in ["mean", "std"]:
+            if not np.allclose(again[name][k], stats[name][k], rtol=0, atol=1e-6):
+                raise ValueError(f"{name} {k}: frames give {again[name][k]}, P3-0b split file has {stats[name][k]}")
+    meta = json.loads((cache_dir / "meta.json").read_text())
+    prefix_mask = np.ones(meta["n_prefix"], bool)
+    prefix_mask[meta["wrist_token_positions"]] = False
+    d = CachedData(cache_dir, frames, stats, cfg["use_language"], cfg["model"]["chunk"], device, prefix_mask)
+    check_cache_meta(d.meta, cfg)
+    train_rows = np.flatnonzero(np.isin(frames["episode_index"], split["train"]))
+    val_all = np.flatnonzero(np.isin(frames["episode_index"], split["val"]))
     val_rows = np.sort(np.random.default_rng(cfg["split"]["split_seed"]).choice(
         val_all, min(cfg["train"]["val_samples"], len(val_all)), replace=False))
     return d, train_rows, val_rows, stats

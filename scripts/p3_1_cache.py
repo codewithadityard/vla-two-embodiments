@@ -11,27 +11,15 @@ of mt10_lowdim.parquet; frame_index holds the global dataset index.
 Writes the cache to outputs/mt10_cache/ (saved as the version's output) and results/p3_1_cache.md. Exits 1 if any
 check fails.
 """
-import glob
-import os
-import sys
-import tarfile
 from pathlib import Path
 
+from minivla.offline import use_attached_hub_cache
 
-def offline_backbone():
-    """Unpack the attached hub cache once and go offline. Must run before transformers is imported."""
-    if not Path("/tmp/hf_cache").exists():
-        tars = sorted(glob.glob("/kaggle/input/**/p3_1_data/hf_cache.tar", recursive=True))
-        if not tars:
-            sys.exit("no /kaggle/input/**/p3_1_data/hf_cache.tar: is the vla-p3-1-data output attached?")
-        with tarfile.open(tars[0]) as tar:
-            tar.extractall("/tmp")
-    os.environ["HF_HUB_CACHE"], os.environ["HF_HUB_OFFLINE"] = "/tmp/hf_cache", "1"
-
-
-offline_backbone()
+use_attached_hub_cache("p3_1_data/hf_cache.tar")  # before transformers is imported
 
 import argparse  # noqa: E402
+import os  # noqa: E402
+import sys  # noqa: E402
 import json  # noqa: E402
 import shutil  # noqa: E402
 import subprocess  # noqa: E402
@@ -148,6 +136,10 @@ def main():
     task_ids = sorted(tasks)
     lay = bb.tokenize([blank] * len(task_ids), [blank] * len(task_ids), [tasks[t] for t in task_ids])
     text_len = dict(zip(task_ids, lay["attention_mask"][:, P:].sum(1).tolist()))
+    img_pos = np.flatnonzero(lay["input_ids"][0, :P].numpy() == bb.image_token_id)  # main image first, then wrist
+    check("128 image tokens in the prefix (2 x 64), the same positions for every task",
+          len(img_pos) == 128 and all(np.array_equal(np.flatnonzero(r[:P].numpy() == bb.image_token_id), img_pos)
+                                      for r in lay["input_ids"]), f"{len(img_pos)}")
     n_text = max(text_len.values())
     need_gb = cache.size_gb(n_frames, P + n_text, dim)
     out_dir = Path(pcfg["cache_dir"])
@@ -163,7 +155,8 @@ def main():
             "backbone": bcfg["name"], "backbone_revision": bcfg["revision"], "num_layers": bcfg["num_layers"],
             "prompt": "<image><image>{instruction}", "wrist": "black (zeros, same size as the main image)",
             "rows": "row i == mt10_lowdim.parquet row i; frame_index = global dataset index",
-            "dtype": "float16", "code_commit": commit, "text_len_by_task": text_len}
+            "dtype": "float16", "code_commit": commit, "text_len_by_task": text_len,
+            "wrist_token_positions": img_pos[64:].tolist()}  # the black wrist image's tokens, masked in the expert
     arrays = cache.create(out_dir, n_frames, P, n_text, dim, meta)
     for x in arrays.values():
         x.flush()

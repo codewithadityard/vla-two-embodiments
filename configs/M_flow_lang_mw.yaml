@@ -1,0 +1,16 @@
+# P3-2: Meta-World-only baseline M (single embodiment). Same recipe as config A (flow head, language), on the
+# MT10 cache; native 4-D state and action (no padding: one embodiment).
+inherit: A_flow_lang.yaml
+data:
+  repo_id: lerobot/metaworld_mt50
+  revision: b46a1c185a2368660650a82ac5a5083a56722f48  # = configs/metaworld.yaml; checked against the cache meta
+model:
+  state_dim: 4
+  act_dim: 4
+eval:
+  episodes_per_task: 10   # plan P3-2: 10 tasks x 10 episodes
+  eval_seed: 1000         # as LIBERO; reset seed of episode e = 1000 + e
+  n_action_steps: 50      # lerobot/smolvla_metaworld's config at the pinned revision (fixed 2026-11-28)
+gate:                     # docs/p3_metaworld_plan.md, decided 2026-11-29 before P3-1
+  min_episodes: 6         # "most episodes": >= 6 of 10
+  min_easy_tasks: 4       # of the 7 easy MT10 tasks

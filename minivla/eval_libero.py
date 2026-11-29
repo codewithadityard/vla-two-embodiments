@@ -28,9 +28,10 @@ def to_hwc_uint8(x):
 class Policy:
     """Observation -> 50-step action chunk (unnormalized), using the online backbone + trained expert."""
 
-    def __init__(self, cfg, expert, head, backbone, n_text, stats):
+    def __init__(self, cfg, expert, head, backbone, n_text, stats, prefix_mask=None):
         self.cfg, self.expert, self.head, self.bb = cfg, expert.eval(), head, backbone
         self.n_text, self.stats = n_text, stats
+        self.prefix_mask = None if prefix_mask is None else torch.as_tensor(prefix_mask, dtype=torch.bool)
 
     @torch.no_grad()
     def chunk(self, main, wrist, state, instruction, generator):
@@ -41,7 +42,9 @@ class Policy:
         if self.cfg["use_language"]:  # config B: text masked out, as in training
             text[:, :t], text_mask[:, :t] = txt, mask
         feats = torch.cat([pre, text], dim=1)
-        fmask = torch.cat([torch.ones(b, pre.shape[1], dtype=torch.bool, device=pre.device), text_mask], dim=1)
+        pmask = torch.ones(b, pre.shape[1], dtype=torch.bool, device=pre.device) if self.prefix_mask is None \
+            else self.prefix_mask.to(pre.device).expand(b, -1)  # same prefix mask as in training
+        fmask = torch.cat([pmask, text_mask], dim=1)
         s = torch.from_numpy(data.normalize(np.asarray(state, np.float32)[None], self.stats["state"])).to(pre.device)
         with torch.autocast("cuda", dtype=torch.float16):
             a = self.head.predict(self.expert, feats, fmask, s, generator=generator)
