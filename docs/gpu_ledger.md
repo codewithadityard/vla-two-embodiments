@@ -63,6 +63,7 @@ One row per Kaggle run (CPU runs too, for the record; they use no GPU quota). Mi
 | 2026-11-29 11:38 | `vla-unit` (`7aa2138`) | torch unit tests after the load_min test fix: 30 passed, 4 skipped | CPU (no GPU quota) | 1.6 | summary via CLI |
 | 2026-11-29 17:59 | `vla-p3-1-cache` v1 (`7aa2138`) | P3-1 MT10 cache (offline, inputs from `vla-p3-1-data`): 11/11 checks PASS; 41,911 rows, 70 of 134 prefix tokens stored (wrist tokens left out), 6.36 GB on disk, 5.5 frames/s, build 126.7 min (2 shards) | T4 x2 | 130.7 | `results/p3_1_cache.md` |
 | 2026-12-01 20:05 | `vla-unit` v5 (`e0dcbf5`) | torch unit tests incl. P3-3 joint tests: **1 failed**, 45 passed, 4 skipped. FAIL `test_padded_action_dims_give_no_loss_and_no_gradient[shared]`: changing MT10's padded target dims changed the flow loss (2.3216 vs 2.3517), because x_t = t*noise + (1-t)*a feeds the padded dims into the shared act_in. Stopped for a decision | CPU (no GPU quota) | 3.1 | summary via CLI |
+| 2026-12-01 20:14 | `vla-unit` v6 (`a8f2870`) | torch unit tests after the P3-3 padded-dims fix (option A): 49 passed, 4 skipped | CPU (no GPU quota) | 3.0 | summary via CLI |
 | 2026-12-01 (launched) | `vla-p3-2-m-s0` v1 (`7aa2138`) | P3-2 baseline M_s0 train + MT10 eval + gate (inputs `vla-p3-1-data`, `vla-p3-1-cache`) | T4 x2 | running | |
 
 **This week: 403.5 min (6.7 h)** from the rows above (notebook-measured minutes; Kaggle's own quota line not read since 2026-11-28: "00:13 / 30 hrs").
