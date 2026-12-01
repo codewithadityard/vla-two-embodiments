@@ -28,7 +28,7 @@ class RegressionHead:
         return masked_mean((expert(feats, mask, state, **robot(emb)).float() - actions).abs(), pad, dims)
 
     @torch.no_grad()
-    def predict(self, expert, feats, mask, state, generator=None, emb=None):
+    def predict(self, expert, feats, mask, state, generator=None, emb=None, dims=None):
         return expert(feats, mask, state, **robot(emb)).float()
 
 
@@ -42,28 +42,37 @@ class FlowMatchingHead:
 
     def loss(self, expert, feats, mask, state, actions, pad, dims=None, emb=None, noise=None, t=None):
         """noise / t can be given (fixed) for diagnostics; by default they are drawn fresh.
-        Joint models: dims [B, A] leaves padded action dims out of the loss, emb [B] is each row's robot id."""
+        Joint models: emb [B] is each row's robot id; dims [B, A] marks the real action dims: the padded dims of the
+        noisy input x_t are exactly 0 (as at inference) and are left out of the loss."""
         noise = torch.randn_like(actions) if noise is None else noise
         t = self.sample_time(actions.shape[0], actions.device) if t is None else t
         tt = t[:, None, None]
-        x_t = tt * noise + (1 - tt) * actions
+        x_t = zero_padded_dims(tt * noise + (1 - tt) * actions, dims)
         u = noise - actions
         v = expert(feats, mask, state, x_t, t, **robot(emb)).float()
         return masked_mean((v - u) ** 2, pad, dims)
 
     @torch.no_grad()
-    def predict(self, expert, feats, mask, state, generator=None, steps=None, emb=None):
-        """Euler from pure noise at t = 1 to t = 0 in `steps` steps (default: self.steps). generator fixes the noise."""
+    def predict(self, expert, feats, mask, state, generator=None, steps=None, emb=None, dims=None):
+        """Euler from pure noise at t = 1 to t = 0 in `steps` steps (default: self.steps). generator fixes the noise.
+        Joint models: padded action dims (dims False) are exactly 0 at the start and after every Euler step."""
         b = feats.shape[0]
         x = torch.randn(b, expert.chunk, expert.act_dim, device=feats.device, generator=generator)
-        return euler(lambda x, t: expert(feats, mask, state, x, t, **robot(emb)).float(), x, steps or self.steps)
+        return euler(lambda x, t: expert(feats, mask, state, x, t, **robot(emb)).float(), zero_padded_dims(x, dims),
+                     steps or self.steps, dims)
 
 
-def euler(velocity, x, steps):
-    """Integrate dx/dt = velocity(x, t) from t = 1 to t = 0 with `steps` equal Euler steps."""
+def zero_padded_dims(x, dims):
+    """x [B, chunk, A] with the action dims where dims [B, A] is False set to exactly 0 (dims None: x unchanged)."""
+    return x if dims is None else x.masked_fill(~dims[:, None, :], 0.0)
+
+
+def euler(velocity, x, steps, dims=None):
+    """Integrate dx/dt = velocity(x, t) from t = 1 to t = 0 with `steps` equal Euler steps.
+    dims (joint models): padded action dims are put back to exactly 0 after every step."""
     dt = -1.0 / steps
     t = torch.ones(x.shape[0], device=x.device)
     for _ in range(steps):
-        x = x + dt * velocity(x, t)
+        x = zero_padded_dims(x + dt * velocity(x, t), dims)
         t = t + dt
     return x

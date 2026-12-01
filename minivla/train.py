@@ -158,7 +158,7 @@ def val_l1(expert, head, d, rows, noise_seed, batch=256):
         feats, mask, state, actions, pad, *joint = d.batch(rows[s:s + batch])  # joint data adds dims, emb
         dims, emb = joint or (None, None)
         with torch.autocast("cuda", dtype=torch.float16):
-            pred = head.predict(expert, feats, mask, state, generator=g, emb=emb)
+            pred = head.predict(expert, feats, mask, state, generator=g, emb=emb, dims=dims)
         keep = n_kept(pad, actions, dims)
         total += masked_mean((pred - actions).abs(), pad, dims).item() * keep
         n += keep

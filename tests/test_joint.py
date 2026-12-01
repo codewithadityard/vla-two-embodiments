@@ -215,3 +215,64 @@ def test_regression_head_accepts_joint_inputs():
     feats, mask, state, actions, pad, dims, emb = inputs()
     e = make("sep", flow=False)
     assert RegressionHead().loss(e, feats, mask, state, actions, pad, dims, emb).ndim == 0
+
+
+@pytest.mark.parametrize("design", ["shared", "sep"])
+def test_noisy_input_padded_dims_are_zero_in_training_and_after_every_euler_step(design):
+    feats, mask, state, actions, pad, dims, emb = inputs()
+    actions[emb == MT10, :, 4:] = 1000.0  # even non-zero padded targets must not reach the input
+    e, head, seen = make(design), FlowMatchingHead(), []
+    e.register_forward_pre_hook(lambda m, args: seen.append(args[3].detach().clone()))  # args[3] = noisy input x_t
+    head.loss(e, feats, mask, state, actions, pad, dims, emb)
+    out = head.predict(e.eval(), feats, mask, state, generator=torch.Generator().manual_seed(0), emb=emb, dims=dims)
+    assert len(seen) == 1 + head.steps  # the training input + one input per Euler step
+    for x in seen:
+        assert (x[emb == MT10, :, 4:] == 0).all() and (x[emb == MT10, :, :4] != 0).any() and (x[emb == LIBERO] != 0).any()
+    assert (out[emb == MT10, :, 4:] == 0).all()
+
+
+class SpyHead:
+    """Records what the policy feeds the expert at eval; predicts zeros."""
+
+    def predict(self, expert, feats, mask, state, generator=None, emb=None, dims=None):
+        self.got = (feats, mask, state, emb, dims)
+        return torch.zeros(1, CHUNK, 7)
+
+
+def test_train_and_eval_inputs_match_for_the_same_frame(tmp_path):
+    """Two tiny real caches (CachedData) holding the fake backbone's output for every frame, raw state with non-zero
+    mean. For the same frame, JointData (training) and JointPolicy (eval) must give the expert the same features,
+    masks, state (normalized, then padded: padded dims exactly 0), robot id and action-dim mask."""
+    from minivla import cache
+    from minivla.train import CachedData
+
+    bb = FakeBackbone()
+    bb.pre, bb.txt = bb.pre.half().float(), bb.txt.half().float()  # values the fp16 cache stores exactly
+    n = 6
+    stats = {r: {"state": {"mean": [5.0] * sd, "std": [2.0] * sd}, "action": {"mean": [1.0] * ad, "std": [3.0] * ad}}
+             for r, sd, ad in [(LIBERO, 8, 7), (MT10, 4, 4)]}
+    raw_state = {LIBERO: np.full((n, 8), 9.0, np.float32), MT10: np.full((n, 4), 9.0, np.float32)}
+    parts = []
+    for r, keep in [(LIBERO, None), (MT10, KEEP)]:
+        meta = {} if keep is None else {"full_prefix_len": P, "prefix_keep_positions": KEEP}
+        arrays = cache.create(tmp_path / str(r), n, P if keep is None else len(KEEP), N_TEXT, F, meta)
+        for i in range(n):
+            cache.write_rows(arrays, [i], bb.pre.numpy(), bb.txt.numpy(), np.ones((1, 2), bool), [i], keep=keep)
+        for a in arrays.values():
+            a.flush()
+        ad = 7 if r == LIBERO else 4
+        frames = {"index": np.arange(n), "episode_index": np.zeros(n, np.int64), "state": raw_state[r],
+                  "action": np.ones((n, ad), np.float32)}
+        parts.append(CachedData(tmp_path / str(r), frames, stats[r], True, CHUNK, "cpu", warm=False))
+    d = JointData(parts[0], parts[1], 8, 7)
+    cfg = load_config("configs/runs/J_shared_s0.yaml")
+    for r, row, drop in [(LIBERO, 2, ()), (MT10, d.n_l + 2, DROP)]:
+        feats, mask, state, _, _, dims, emb = d.batch([row])
+        spy = SpyHead()
+        JointPolicy(cfg, make("shared"), spy, bb, N_TEXT, stats[r], r, drop).chunk(
+            None, None, raw_state[r][2], "x", torch.Generator().manual_seed(0))
+        f2, m2, s2, e2, dims2 = spy.got
+        assert torch.equal(feats.float(), f2) and torch.equal(mask, m2)
+        assert torch.equal(state, s2) and torch.equal(emb, e2) and torch.equal(dims, dims2)
+        sd = 8 if r == LIBERO else 4
+        assert torch.allclose(state[0, :sd], torch.full((sd,), 2.0)) and (state[0, sd:] == 0).all()

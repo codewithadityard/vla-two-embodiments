@@ -4,7 +4,9 @@ MT10 (Sawyer, 4-D state, 4-D action). The expert is minivla.expert.JointExpert.
 Common token layout: the full 134-token prefix + 9 text tokens for both robots. The MT10 cache stores 70 of the 134
 prefix tokens (the black wrist image's 64 are left out); they go back to their own positions, and the left-out
 positions are zero and masked, so every memory position means the same patch / text slot for both robots.
-State and actions are normalized with each robot's own train stats, then zero-padded to 8 / 7 dims.
+State and actions are normalized with each robot's own train stats, then zero-padded to 8 / 7 dims (padding after
+normalizing, so padded dims are exactly 0, in training and at eval). Padded action dims of the flow's noisy input are
+exactly 0 too (minivla/heads.py).
 """
 import numpy as np
 import torch
@@ -109,7 +111,8 @@ class JointPolicy(Policy):
         s = data.normalize(np.asarray(state, np.float32)[None], self.stats["state"])
         s = pad_last(torch.from_numpy(s).to(feats.device), max(self.expert.state_dims))
         emb = torch.full((1,), self.robot, dtype=torch.long, device=feats.device)
+        dims = torch.arange(self.expert.act_dim, device=feats.device)[None] < self.expert.act_dims[self.robot]
         with torch.autocast("cuda", dtype=torch.float16):
-            a = self.head.predict(self.expert, feats, fmask, s, generator=generator, emb=emb)
+            a = self.head.predict(self.expert, feats, fmask, s, generator=generator, emb=emb, dims=dims)
         a = a[0, :, :self.expert.act_dims[self.robot]]  # this robot's real action dims
         return data.unnormalize(a.float().cpu().numpy(), self.stats["action"])
