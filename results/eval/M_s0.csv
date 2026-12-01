@@ -1,0 +1,101 @@
+run,env_task,instruction,episode,seed,success,steps,seconds
+M_s0,button-press-topdown-v3,Press a button from the top,0,1000,1,68,17.6
+M_s0,button-press-topdown-v3,Press a button from the top,1,1001,1,60,10.1
+M_s0,button-press-topdown-v3,Press a button from the top,2,1002,1,62,10.3
+M_s0,button-press-topdown-v3,Press a button from the top,3,1003,1,71,11.8
+M_s0,button-press-topdown-v3,Press a button from the top,4,1004,1,71,11.6
+M_s0,button-press-topdown-v3,Press a button from the top,5,1005,1,71,11.8
+M_s0,button-press-topdown-v3,Press a button from the top,6,1006,1,71,11.7
+M_s0,button-press-topdown-v3,Press a button from the top,7,1007,1,67,11.1
+M_s0,button-press-topdown-v3,Press a button from the top,8,1008,1,73,12.0
+M_s0,button-press-topdown-v3,Press a button from the top,9,1009,1,72,11.7
+M_s0,door-open-v3,Open a door with a revolving joint,0,1000,1,73,13.7
+M_s0,door-open-v3,Open a door with a revolving joint,1,1001,1,77,13.1
+M_s0,door-open-v3,Open a door with a revolving joint,2,1002,1,79,13.3
+M_s0,door-open-v3,Open a door with a revolving joint,3,1003,1,79,13.4
+M_s0,door-open-v3,Open a door with a revolving joint,4,1004,1,74,12.7
+M_s0,door-open-v3,Open a door with a revolving joint,5,1005,1,75,12.7
+M_s0,door-open-v3,Open a door with a revolving joint,6,1006,1,88,14.7
+M_s0,door-open-v3,Open a door with a revolving joint,7,1007,1,70,11.9
+M_s0,door-open-v3,Open a door with a revolving joint,8,1008,1,83,14.0
+M_s0,door-open-v3,Open a door with a revolving joint,9,1009,1,90,15.0
+M_s0,drawer-close-v3,Push and close a drawer,0,1000,1,78,13.9
+M_s0,drawer-close-v3,Push and close a drawer,1,1001,1,77,12.5
+M_s0,drawer-close-v3,Push and close a drawer,2,1002,1,79,13.0
+M_s0,drawer-close-v3,Push and close a drawer,3,1003,1,78,12.8
+M_s0,drawer-close-v3,Push and close a drawer,4,1004,1,77,12.3
+M_s0,drawer-close-v3,Push and close a drawer,5,1005,1,78,12.6
+M_s0,drawer-close-v3,Push and close a drawer,6,1006,1,77,12.2
+M_s0,drawer-close-v3,Push and close a drawer,7,1007,1,75,12.0
+M_s0,drawer-close-v3,Push and close a drawer,8,1008,1,78,12.7
+M_s0,drawer-close-v3,Push and close a drawer,9,1009,1,78,12.3
+M_s0,drawer-open-v3,Open a drawer,0,1000,1,88,14.9
+M_s0,drawer-open-v3,Open a drawer,1,1001,1,89,14.0
+M_s0,drawer-open-v3,Open a drawer,2,1002,1,88,14.0
+M_s0,drawer-open-v3,Open a drawer,3,1003,0,500,78.8
+M_s0,drawer-open-v3,Open a drawer,4,1004,1,89,14.0
+M_s0,drawer-open-v3,Open a drawer,5,1005,0,500,78.8
+M_s0,drawer-open-v3,Open a drawer,6,1006,1,90,14.3
+M_s0,drawer-open-v3,Open a drawer,7,1007,1,89,14.0
+M_s0,drawer-open-v3,Open a drawer,8,1008,0,500,78.7
+M_s0,drawer-open-v3,Open a drawer,9,1009,1,92,14.3
+M_s0,peg-insert-side-v3,Insert a peg sideways,0,1000,0,500,80.0
+M_s0,peg-insert-side-v3,Insert a peg sideways,1,1001,1,92,15.2
+M_s0,peg-insert-side-v3,Insert a peg sideways,2,1002,0,500,82.1
+M_s0,peg-insert-side-v3,Insert a peg sideways,3,1003,1,92,16.0
+M_s0,peg-insert-side-v3,Insert a peg sideways,4,1004,1,72,12.8
+M_s0,peg-insert-side-v3,Insert a peg sideways,5,1005,0,500,82.3
+M_s0,peg-insert-side-v3,Insert a peg sideways,6,1006,1,191,31.0
+M_s0,peg-insert-side-v3,Insert a peg sideways,7,1007,0,500,80.2
+M_s0,peg-insert-side-v3,Insert a peg sideways,8,1008,0,500,80.5
+M_s0,peg-insert-side-v3,Insert a peg sideways,9,1009,0,500,80.3
+M_s0,pick-place-v3,Pick and place a puck to a goal,0,1000,0,500,80.9
+M_s0,pick-place-v3,Pick and place a puck to a goal,1,1001,0,500,79.8
+M_s0,pick-place-v3,Pick and place a puck to a goal,2,1002,1,64,10.9
+M_s0,pick-place-v3,Pick and place a puck to a goal,3,1003,0,500,79.9
+M_s0,pick-place-v3,Pick and place a puck to a goal,4,1004,0,500,78.8
+M_s0,pick-place-v3,Pick and place a puck to a goal,5,1005,1,90,14.1
+M_s0,pick-place-v3,Pick and place a puck to a goal,6,1006,1,62,10.4
+M_s0,pick-place-v3,Pick and place a puck to a goal,7,1007,0,500,78.9
+M_s0,pick-place-v3,Pick and place a puck to a goal,8,1008,0,500,84.7
+M_s0,pick-place-v3,Pick and place a puck to a goal,9,1009,0,500,84.4
+M_s0,push-v3,Push the puck to a goal,0,1000,0,500,84.5
+M_s0,push-v3,Push the puck to a goal,1,1001,1,62,11.0
+M_s0,push-v3,Push the puck to a goal,2,1002,1,71,12.2
+M_s0,push-v3,Push the puck to a goal,3,1003,1,53,9.6
+M_s0,push-v3,Push the puck to a goal,4,1004,1,68,11.7
+M_s0,push-v3,Push the puck to a goal,5,1005,1,69,12.0
+M_s0,push-v3,Push the puck to a goal,6,1006,1,66,11.6
+M_s0,push-v3,Push the puck to a goal,7,1007,1,63,11.1
+M_s0,push-v3,Push the puck to a goal,8,1008,1,60,10.8
+M_s0,push-v3,Push the puck to a goal,9,1009,1,68,12.0
+M_s0,reach-v3,Reach a goal position,0,1000,0,500,86.2
+M_s0,reach-v3,Reach a goal position,1,1001,0,500,86.4
+M_s0,reach-v3,Reach a goal position,2,1002,1,101,18.1
+M_s0,reach-v3,Reach a goal position,3,1003,0,500,85.9
+M_s0,reach-v3,Reach a goal position,4,1004,0,500,85.8
+M_s0,reach-v3,Reach a goal position,5,1005,0,500,84.7
+M_s0,reach-v3,Reach a goal position,6,1006,0,500,77.6
+M_s0,reach-v3,Reach a goal position,7,1007,1,88,13.5
+M_s0,reach-v3,Reach a goal position,8,1008,0,500,76.8
+M_s0,reach-v3,Reach a goal position,9,1009,0,500,77.2
+M_s0,window-close-v3,Push and close a window,0,1000,1,80,14.7
+M_s0,window-close-v3,Push and close a window,1,1001,1,77,13.0
+M_s0,window-close-v3,Push and close a window,2,1002,1,80,13.5
+M_s0,window-close-v3,Push and close a window,3,1003,0,500,81.2
+M_s0,window-close-v3,Push and close a window,4,1004,0,500,82.4
+M_s0,window-close-v3,Push and close a window,5,1005,1,86,14.8
+M_s0,window-close-v3,Push and close a window,6,1006,1,87,14.8
+M_s0,window-close-v3,Push and close a window,7,1007,1,82,14.0
+M_s0,window-close-v3,Push and close a window,8,1008,1,112,18.9
+M_s0,window-close-v3,Push and close a window,9,1009,0,500,82.1
+M_s0,window-open-v3,Push and open a window,0,1000,1,84,14.9
+M_s0,window-open-v3,Push and open a window,1,1001,1,80,13.1
+M_s0,window-open-v3,Push and open a window,2,1002,1,85,13.8
+M_s0,window-open-v3,Push and open a window,3,1003,0,500,82.3
+M_s0,window-open-v3,Push and open a window,4,1004,0,500,81.4
+M_s0,window-open-v3,Push and open a window,5,1005,1,102,17.3
+M_s0,window-open-v3,Push and open a window,6,1006,0,500,87.0
+M_s0,window-open-v3,Push and open a window,7,1007,1,90,15.6
+M_s0,window-open-v3,Push and open a window,8,1008,0,500,87.1
+M_s0,window-open-v3,Push and open a window,9,1009,0,500,86.1
