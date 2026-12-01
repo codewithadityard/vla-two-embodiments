@@ -35,7 +35,8 @@ class Policy:
         self.prefix_keep = None if prefix_keep is None else torch.as_tensor(prefix_keep, dtype=torch.long)
 
     @torch.no_grad()
-    def chunk(self, main, wrist, state, instruction, generator):
+    def features(self, main, wrist, instruction):
+        """Online backbone -> (feats [1, T, F], mask [1, T]) with the cache's token layout."""
         pre, txt, mask = self.bb.encode([main], [wrist], [instruction])
         if self.prefix_keep is not None:  # same tokens as in the cache
             pre = pre[:, self.prefix_keep.to(pre.device)]
@@ -46,7 +47,12 @@ class Policy:
             text[:, :t], text_mask[:, :t] = txt, mask
         feats = torch.cat([pre, text], dim=1)
         fmask = torch.cat([torch.ones(b, pre.shape[1], dtype=torch.bool, device=pre.device), text_mask], dim=1)
-        s = torch.from_numpy(data.normalize(np.asarray(state, np.float32)[None], self.stats["state"])).to(pre.device)
+        return feats, fmask
+
+    @torch.no_grad()
+    def chunk(self, main, wrist, state, instruction, generator):
+        feats, fmask = self.features(main, wrist, instruction)
+        s = torch.from_numpy(data.normalize(np.asarray(state, np.float32)[None], self.stats["state"])).to(feats.device)
         with torch.autocast("cuda", dtype=torch.float16):
             a = self.head.predict(self.expert, feats, fmask, s, generator=generator)
         return data.unnormalize(a[0].float().cpu().numpy(), self.stats["action"])
@@ -57,10 +63,29 @@ def save_gif(frames, path, every=2, size=128):
     imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=100, loop=0)
 
 
-def evaluate(cfg, policy, run_name, csv_path, video_dir, tasks=None, episodes=None):
+def read_rows(csv_path):
+    """Rows of an eval CSV written by evaluate() (to resume): numbers back to int / float."""
+    with open(csv_path) as f:
+        rows = list(csv.reader(f))[1:]
+    return [[run, int(task) if task.isdigit() else task, instr, int(ep), int(seed), int(ok), int(steps), float(sec)]
+            for run, task, instr, ep, seed, ok, steps, sec in rows]
+
+
+def skip_episode(done, task, ep, deadline, w, rows):
+    """Resume / time limit: an episode in `done` (earlier session) is copied, not run again; after `deadline`
+    (time.time() value) no new episode starts. Returns True if the episode is not to be run now."""
+    if (task, ep) in done:
+        w.writerow(done[(task, ep)])
+        rows.append(done[(task, ep)])
+        return True
+    return deadline is not None and time.time() > deadline
+
+
+def evaluate(cfg, policy, run_name, csv_path, video_dir, tasks=None, episodes=None, done=(), deadline=None):
     """Run every task x episodes 0..episodes_per_task-1, or only the given task / episode lists (smoke tests,
     top-ups). Episode e always uses init state e and seed eval_seed + e, so any subset gives the same episodes.
-    Writes one CSV row per episode (flushed as it goes). Returns rows."""
+    Writes one CSV row per episode (flushed as it goes). Returns rows.
+    done: rows of episodes already run in an earlier session (kept, not rerun); deadline: no new episode after it."""
     from libero.libero import benchmark
     from lerobot.sim.integrations.libero import LiberoEnv, canonical_observation
 
@@ -69,12 +94,14 @@ def evaluate(cfg, policy, run_name, csv_path, video_dir, tasks=None, episodes=No
     suite = benchmark.get_benchmark_dict()[suite_name]()
     video_dir.mkdir(parents=True, exist_ok=True)
     Path(csv_path).parent.mkdir(parents=True, exist_ok=True)
-    rows = []
+    rows, done = [], {(r[1], r[3]): r for r in done}
     with open(csv_path, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["run", "env_task", "instruction", "episode", "seed", "success", "steps", "seconds"])
         for task in (range(suite.n_tasks) if tasks is None else tasks):
             for ep in (range(ecfg["episodes_per_task"]) if episodes is None else episodes):
+                if skip_episode(done, task, ep, deadline, w, rows):
+                    continue
                 seed = ecfg["eval_seed"] + ep
                 t0 = time.time()
                 env = LiberoEnv(task_suite=suite, task_id=task, task_suite_name=suite_name,

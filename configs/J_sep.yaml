@@ -1,0 +1,5 @@
+# P3-3 design 2: separate heads (per-robot state input, noisy-action input and action output; no padding inside them,
+# no embodiment token) on a shared trunk (docs/p3_metaworld_plan.md).
+inherit: J_base.yaml
+joint:
+  design: sep

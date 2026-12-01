@@ -1,6 +1,7 @@
 """Train the action expert on cached backbone features (Kaggle, GPU). Used by scripts/train_eval.py and m34_checks.py."""
 import csv
 import glob
+import json
 import math
 import os
 import time
@@ -10,7 +11,7 @@ import numpy as np
 import torch
 
 from minivla import cache, data
-from minivla.expert import ActionExpert
+from minivla.expert import ActionExpert, JointExpert
 from minivla.heads import FlowMatchingHead, RegressionHead, masked_mean
 
 
@@ -33,6 +34,16 @@ def find_input(pattern):
     if not hits:
         raise FileNotFoundError(f"no /kaggle/input/**/{pattern}: is the dataset attached?")
     return hits[0]
+
+
+def find_cache(revision):
+    """Folder of the attached feature cache built from this dataset revision. The joint runs attach the LIBERO and
+    the MT10 cache, so "the first prefix.npy" is not enough."""
+    dirs = [Path(p).parent for p in sorted(glob.glob("/kaggle/input/**/prefix.npy", recursive=True))
+            if json.loads((Path(p).parent / "meta.json").read_text()).get("dataset_revision") == revision]
+    if len(dirs) != 1:
+        raise FileNotFoundError(f"{len(dirs)} attached caches for dataset revision {revision}, need exactly 1")
+    return dirs[0]
 
 
 def check_cache_meta(meta, cfg):
@@ -96,6 +107,10 @@ class CachedData:
         return (f"cache memory-mapped, warmed into the page cache ({self.need_gb:.1f} GB read in {self.load_min:.1f} min; "
                 f"page cache {self.page_cache_gb:.1f} GB of {self.ram_gb:.1f} GB RAM after warming)")
 
+    def sample(self, rng, rows, n):
+        """n training rows drawn uniformly (with replacement) from rows."""
+        return rng.choice(rows, n)
+
     def batch(self, rows):
         rows = np.sort(np.asarray(rows))
         b = len(rows)
@@ -113,9 +128,14 @@ class CachedData:
 
 def make_expert_and_head(cfg, n_feat_tokens, feat_dim):
     m, flow = cfg["model"], cfg["head"] == "flow"
-    expert = ActionExpert(feat_dim, n_feat_tokens, state_dim=m.get("state_dim", 8), act_dim=m.get("act_dim", 7),
-                          chunk=m["chunk"], d=m["d_model"], layers=m["layers"],
-                          heads=m["heads"], ffn=m["ffn"], dropout=m["dropout"], flow=flow)
+    size = dict(chunk=m["chunk"], d=m["d_model"], layers=m["layers"], heads=m["heads"], ffn=m["ffn"],
+                dropout=m["dropout"], flow=flow)
+    if "joint" in cfg:  # P3-3: two robots, one expert
+        j = cfg["joint"]
+        expert = JointExpert(feat_dim, n_feat_tokens, j["design"], j["state_dims"], j["act_dims"], **size)
+    else:
+        expert = ActionExpert(feat_dim, n_feat_tokens, state_dim=m.get("state_dim", 8), act_dim=m.get("act_dim", 7),
+                              **size)
     head = FlowMatchingHead(cfg["flow"]["steps"], cfg["flow"]["beta_a"], cfg["flow"]["beta_b"]) if flow else RegressionHead()
     return expert, head
 
@@ -135,11 +155,12 @@ def val_l1(expert, head, d, rows, noise_seed, batch=256):
     g = torch.Generator(device=d.device).manual_seed(noise_seed)
     total, n = 0.0, 0
     for s in range(0, len(rows), batch):
-        feats, mask, state, actions, pad = d.batch(rows[s:s + batch])
+        feats, mask, state, actions, pad, *joint = d.batch(rows[s:s + batch])  # joint data adds dims, emb
+        dims, emb = joint or (None, None)
         with torch.autocast("cuda", dtype=torch.float16):
-            pred = head.predict(expert, feats, mask, state, generator=g)
-        keep = (~pad).sum().item() * actions.shape[-1]
-        total += masked_mean((pred - actions).abs(), pad).item() * keep
+            pred = head.predict(expert, feats, mask, state, generator=g, emb=emb)
+        keep = n_kept(pad, actions, dims)
+        total += masked_mean((pred - actions).abs(), pad, dims).item() * keep
         n += keep
     expert.train()
     return total / n
@@ -150,11 +171,19 @@ def zero_baseline_l1(d, rows, batch=256):
     """L1 of always predicting the mean chunk (0 in normalized units)."""
     total, n = 0.0, 0
     for s in range(0, len(rows), batch):
-        _, _, _, actions, pad = d.batch(rows[s:s + batch])
-        keep = (~pad).sum().item() * actions.shape[-1]
-        total += masked_mean(actions.abs(), pad).item() * keep
+        _, _, _, actions, pad, *joint = d.batch(rows[s:s + batch])
+        dims = joint[0] if joint else None
+        keep = n_kept(pad, actions, dims)
+        total += masked_mean(actions.abs(), pad, dims).item() * keep
         n += keep
     return total / n
+
+
+def n_kept(pad, actions, dims=None):
+    """Number of action values a masked mean averages over (real steps x real dims)."""
+    if dims is None:
+        return (~pad).sum().item() * actions.shape[-1]
+    return ((~pad)[:, :, None] & dims[:, None, :]).sum().item()
 
 
 def proc_status_gb(key):
@@ -186,9 +215,9 @@ def train(cfg, d, train_rows, val_rows, steps, log_path, seed, log_every=250, ma
         w = csv.writer(f)
         w.writerow(["step", "train_loss", "val_l1", "lr", "sec_per_step"])
         for step in range(1, steps + 1):
-            feats, mask, state, actions, pad = d.batch(rng.choice(train_rows, tr["batch"]))
+            batch = d.batch(d.sample(rng, train_rows, tr["batch"]))  # joint data: half of each batch per robot
             with torch.autocast("cuda", dtype=torch.float16):
-                loss = head.loss(expert, feats, mask, state, actions, pad)
+                loss = head.loss(expert, *batch)
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
@@ -229,9 +258,9 @@ def step_time(cfg, d, rows, n, seed):
         if i == 10:
             torch.cuda.synchronize()
             t0 = time.time()
-        feats, mask, state, actions, pad = d.batch(rng.choice(rows, tr["batch"]))
+        batch = d.batch(d.sample(rng, rows, tr["batch"]))
         with torch.autocast("cuda", dtype=torch.float16):
-            loss = head.loss(expert, feats, mask, state, actions, pad)
+            loss = head.loss(expert, *batch)
         opt.zero_grad(set_to_none=True)
         scaler.scale(loss).backward()
         scaler.step(opt)
@@ -240,14 +269,15 @@ def step_time(cfg, d, rows, n, seed):
     return (time.time() - t0) / n
 
 
-def prepare(cfg, device="cuda"):
-    """Load inputs on Kaggle: cache + lowdim table; split; train-only stats. Returns (data, train_rows, val_rows, stats)."""
-    cache_dir = Path(find_input("prefix.npy")).parent
+def prepare(cfg, device="cuda", warm=True):
+    """Load inputs on Kaggle: cache + lowdim table; split; train-only stats. Returns (data, train_rows, val_rows, stats).
+    warm=False: memory-mapped without a warm-up (joint runs, both caches)."""
+    cache_dir = find_cache(cfg["data"]["revision"])
     frames = data.load_frames(find_input("libero_goal_lowdim.parquet"))
     ep_task = data.episode_tasks(frames)
     train_eps, val_eps = data.split_episodes(ep_task, cfg["split"]["split_seed"], cfg["split"]["val_fraction"])
     stats = data.train_stats(frames, train_eps)
-    d = CachedData(cache_dir, frames, stats, cfg["use_language"], cfg["model"]["chunk"], device)
+    d = CachedData(cache_dir, frames, stats, cfg["use_language"], cfg["model"]["chunk"], device, warm=warm)
     check_cache_meta(d.meta, cfg)
     train_rows = np.flatnonzero(np.isin(frames["episode_index"], train_eps))
     val_all = np.flatnonzero(np.isin(frames["episode_index"], val_eps))
@@ -264,7 +294,7 @@ def prepare_mw(cfg, split_path="results/p3_mt10_split_stats.json", device="cuda"
     Returns (data, train_rows, val_rows, stats)."""
     import json
     split = json.loads(Path(split_path).read_text())
-    cache_dir = Path(find_input("mt10_cache/prefix.npy")).parent
+    cache_dir = find_cache(cfg["data"]["revision"])
     frames = data.load_frames(find_input("p3_1_data/mt10_lowdim.parquet"))
     if split["actions_clipped_to_env_bounds"]:
         frames["action"] = np.clip(frames["action"], split["action_low"], split["action_high"]).astype(np.float32)

@@ -8,19 +8,28 @@ Losses are averaged over real (non-padded) action steps only.
 import torch
 
 
-def masked_mean(err, pad):
-    """Mean of err [B, chunk, A] over steps where pad [B, chunk] is False."""
+def masked_mean(err, pad, dims=None):
+    """Mean of err [B, chunk, A] over steps where pad [B, chunk] is False and, if given, over the action dims where
+    dims [B, A] is True (joint models: a robot's padded action dims are left out)."""
     keep = (~pad).unsqueeze(-1).to(err.dtype)
-    return (err * keep).sum() / (keep.sum() * err.shape[-1])
+    if dims is None:
+        return (err * keep).sum() / (keep.sum() * err.shape[-1])
+    keep = keep * dims.unsqueeze(1).to(err.dtype)
+    return (err * keep).sum() / keep.sum()
+
+
+def robot(emb):
+    """Extra expert argument for joint models (robot id per row); nothing for single-robot models."""
+    return {} if emb is None else {"emb": emb}
 
 
 class RegressionHead:
-    def loss(self, expert, feats, mask, state, actions, pad):
-        return masked_mean((expert(feats, mask, state).float() - actions).abs(), pad)
+    def loss(self, expert, feats, mask, state, actions, pad, dims=None, emb=None):
+        return masked_mean((expert(feats, mask, state, **robot(emb)).float() - actions).abs(), pad, dims)
 
     @torch.no_grad()
-    def predict(self, expert, feats, mask, state, generator=None):
-        return expert(feats, mask, state).float()
+    def predict(self, expert, feats, mask, state, generator=None, emb=None):
+        return expert(feats, mask, state, **robot(emb)).float()
 
 
 class FlowMatchingHead:
@@ -31,22 +40,23 @@ class FlowMatchingHead:
     def sample_time(self, n, device):
         return self.beta.sample((n,)).to(device) * 0.999 + 0.001
 
-    def loss(self, expert, feats, mask, state, actions, pad, noise=None, t=None):
-        """noise / t can be given (fixed) for diagnostics; by default they are drawn fresh."""
+    def loss(self, expert, feats, mask, state, actions, pad, dims=None, emb=None, noise=None, t=None):
+        """noise / t can be given (fixed) for diagnostics; by default they are drawn fresh.
+        Joint models: dims [B, A] leaves padded action dims out of the loss, emb [B] is each row's robot id."""
         noise = torch.randn_like(actions) if noise is None else noise
         t = self.sample_time(actions.shape[0], actions.device) if t is None else t
         tt = t[:, None, None]
         x_t = tt * noise + (1 - tt) * actions
         u = noise - actions
-        v = expert(feats, mask, state, x_t, t).float()
-        return masked_mean((v - u) ** 2, pad)
+        v = expert(feats, mask, state, x_t, t, **robot(emb)).float()
+        return masked_mean((v - u) ** 2, pad, dims)
 
     @torch.no_grad()
-    def predict(self, expert, feats, mask, state, generator=None, steps=None):
+    def predict(self, expert, feats, mask, state, generator=None, steps=None, emb=None):
         """Euler from pure noise at t = 1 to t = 0 in `steps` steps (default: self.steps). generator fixes the noise."""
         b = feats.shape[0]
-        x = torch.randn(b, expert.chunk, expert.out.out_features, device=feats.device, generator=generator)
-        return euler(lambda x, t: expert(feats, mask, state, x, t).float(), x, steps or self.steps)
+        x = torch.randn(b, expert.chunk, expert.act_dim, device=feats.device, generator=generator)
+        return euler(lambda x, t: expert(feats, mask, state, x, t, **robot(emb)).float(), x, steps or self.steps)
 
 
 def euler(velocity, x, steps):

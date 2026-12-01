@@ -1,0 +1,14 @@
+# P3-3: joint models (LIBERO-Goal + Meta-World MT10, one expert). Same recipe as config A (flow head, language):
+# backbone, cache format, expert size, optimiser and LR schedule shape come from A / base.yaml unchanged.
+inherit: A_flow_lang.yaml
+data_mw:                  # the MT10 cache and table (data: stays LIBERO's, as A)
+  repo_id: lerobot/metaworld_mt50
+  revision: b46a1c185a2368660650a82ac5a5083a56722f48  # = configs/metaworld.yaml; checked against the cache meta
+joint:
+  state_dims: [8, 4]      # [LIBERO, MT10]; padded to the largest
+  act_dims: [7, 4]
+train:
+  steps: 38094            # 2 x 19,047 (plan P3-3): half of each batch per robot, so each robot gets as many samples as A / M
+  max_minutes: 240        # quota guard: 2 x M's 120-min cap (approved 2026-12-01)
+eval:                     # episodes_per_task 10, eval_seed 1000, n_action_steps 50 from base.yaml: the same for MT10 (as M)
+  stop_after_hours: 11.0  # and LIBERO-Goal (as A_s0 / A_s1). No new episode starts after this (Kaggle's 12-h limit)

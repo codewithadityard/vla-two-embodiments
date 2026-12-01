@@ -1,0 +1,3 @@
+inherit: ../J_shared.yaml
+name: J_shared_s0
+seed: 0

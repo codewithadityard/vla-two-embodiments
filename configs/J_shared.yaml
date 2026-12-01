@@ -1,0 +1,4 @@
+# P3-3 design 1: shared padded head + embodiment token (docs/p3_metaworld_plan.md).
+inherit: J_base.yaml
+joint:
+  design: shared

@@ -1,0 +1,3 @@
+inherit: ../J_sep.yaml
+name: J_sep_s0
+seed: 0
