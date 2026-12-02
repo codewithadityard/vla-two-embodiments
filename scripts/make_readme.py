@@ -12,7 +12,6 @@ from scripts.make_results_table import EVAL_DIR, load_rows, read_rows
 
 README = Path("README.md")
 TABLE = Path("results/ablation_table.md")
-P2 = Path("results/p2_r3.md")
 M_REPORT = Path("results/runs/M_s0.md")
 JOINT = ["J_shared_s0", "J_sep_s0"]
 DESIGN = {"J_shared_s0": "shared padded head + embodiment token", "J_sep_s0": "separate heads"}
@@ -53,12 +52,6 @@ def headline(rows):
         f"Difference {a[2] - c[2]:+.1f} points; the CIs {'overlap' if overlap else 'do not overlap'}. With 200 "
         "episodes per config, differences of this size cannot be separated from noise.",
     ])
-
-
-def p2_block():
-    if not P2.exists():
-        return "_P2-R3 (MPC-CEM vs. CEM with the official checkpoint) has not finished yet; this block is filled from `results/p2_r3.md`._"
-    return section(P2.read_text(), "Results")
 
 
 def overlap(a, b):
@@ -152,7 +145,6 @@ def main():
         "per_config": section(t, "Per config (seeds pooled)"),
         "per_model": section(t, "Per model"),
         "per_task": section(t, "Per task (successes per config, seeds pooled)").split("\n\nResolution")[0],
-        "p2": p2_block(),
         "mw_baseline": mw_baseline_block(),
         "joint": joint_block(),
     }

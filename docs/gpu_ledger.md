@@ -1,5 +1,7 @@
 # GPU ledger (Kaggle)
 
+The `vla-p2-*` rows are Project 2 (DINO-WM on Wall), which moved to [dino-wm-reproduction](https://github.com/codewithadityard/dino-wm-reproduction).
+
 One row per Kaggle run (CPU runs too, for the record; they use no GPU quota). Minutes are the notebook's own measured total time unless marked "Kaggle"; weekly budget ~30 h.
 
 ## Week until 2026-11-28 (quota reset Sat 05:30 IST)

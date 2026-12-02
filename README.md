@@ -4,7 +4,8 @@ A one-week robot-learning study on a fixed budget: free Kaggle T4 GPUs, about 30
 
 1. **Project 1 (main): a mini vision-language-action policy on LIBERO-Goal.** It uses a frozen SmolVLM2-500M backbone and a small action expert trained from scratch. The ablation asks two questions: does language matter, and does flow matching beat L1 regression?
 2. **Extension of Project 1: two embodiments.** One policy for LIBERO-Goal (Franka) and Meta-World MT10 (Sawyer), with two action-head designs, compared against single-robot models.
-3. **Project 2: DINO-WM on the Wall task.** This is a *reproduction of evaluation and planning with the official checkpoint; training not reproduced.*
+
+Project 2 of the same week, a reproduction of DINO-WM's Wall planning with the official checkpoint, has its own repo: [dino-wm-reproduction](https://github.com/codewithadityard/dino-wm-reproduction).
 
 Every number below is copied by a script (`scripts/make_readme.py`) from the result files that the Kaggle runs wrote. Every deviation from the papers or the plan is logged in [docs/deviations.md](docs/deviations.md), and every GPU minute is in [docs/gpu_ledger.md](docs/gpu_ledger.md).
 
@@ -147,41 +148,6 @@ Joint models only if >= 6/10 successes on at least 4 of the 7 easy MT10 tasks.
 _Joint runs J_shared_s0 and J_sep_s0 (`vla-p3-3-joint`) have not finished. This block is filled by `python -m scripts.make_readme` from `results/eval/J_*_s0_mt10.csv` and `results/eval/J_*_s0_libero.csv`, which the run writes only when its eval is complete._
 <!-- END joint -->
 
-## Project 2: DINO-WM on Wall
-
-**Reproduction of evaluation and planning with the official checkpoint; training not reproduced.**
-
-- Code and checkpoint: the official [DINO-WM](https://github.com/gaoyuezhou/dino_wm) repo (pinned commit) and its released Wall checkpoint (epoch 65).
-- Setup: run in the repo's own Python 3.9 / torch 2.3 environment.
-- What was compared: MPC-CEM (paper Table 1) and plain open-loop CEM (paper Table 8), each on the same 50 start/goal pairs with seed 99.
-- Success rule: the final position is within 4.5 of the goal, computed from simulator states.
-- The image decoder is not loaded. It only draws comparison plots and does not fit a 16 GB T4.
-- Our own training was dropped: one epoch takes about 2.5 h on a T4, and the official validation loop runs out of memory at batch 128 ([results/p2_r2.md](results/p2_r2.md)).
-
-<!-- BEGIN p2 -->
-**MPC-CEM: 46/50 (92%, CI 81.2–96.8) after 4 MPC iterations, stopped by our time limit; the paper reports 0.96; the intervals are consistent.**
-
-| Planner | Successes | Rate (%) | Wilson 95 % CI (%) | Paper | Stopped |
-|---|---|---|---|---|---|
-| MPC-CEM (plan_wall.yaml) | 46/50 | 92.0 | 81.2–96.8 | 0.96 (Table 1) | after 4 MPC iterations (our 300-min limit; ~75 min per iteration on a T4) |
-| Plain CEM, open loop (conf/planner/cem.yaml) | 14/50 | 28.0 | 17.5–41.7 | 0.74 (Table 8) | after the 30 CEM optimisation steps (finished; 190.8 min) |
-
-- Cumulative successes after MPC iterations 1–4: 27, 44, 46, 46 of 50. The paper's 0.96 lies inside our CI.
-- The paper does not state its iteration limit (checked in `results/p2_r3.md`), so "after 4 iterations" is our stopping point, not the paper's.
-- **Plain CEM does not reproduce (28% vs 0.74). The cause is not known.** Hypotheses from `results/p2_cem_investigation.md`, in its order; none is confirmed:
-  1. Goal reachability: `random_state` goals may not be reachable in the 25 env steps an open-loop plan executes. In our MPC-CEM run, 27 of 50 pairs reached the goal within the first 25 steps. The paper does not state its goal source or horizon.
-  2. More CEM optimisation steps lowered real success (0.58 at step 9, 0.28 at step 30). Measured, but even 0.58 is below 0.74, so it cannot explain the gap alone.
-  3. The released checkpoint is from epoch 65, not 100. MPC's replanning can compensate for a weaker model; single-shot CEM cannot.
-  4. Table 8's sample count and top-K are not stated; we ran the repo's 300 and 30.
-  5. Success may be counted at any step in the paper, but only at the final step in the code.
-- Plain CEM: 14/50 (28%, CI 17.5–41.7); the paper's 0.74 is outside our CI. CPU-only comparison of paper, repo and our run: `results/p2_cem_investigation.md`. Run `vla-p2-r3cem` (commit `d158e21`, fixed settings: cem.yaml merged as the official sweep does; `results/p2_r3_cem.md`). The official `final_eval/success_rate` is 0.28.
-- The official code also evaluates after every CEM step (`eval_every: 1`). The rate was 0.0, 0.02, 0.24, 0.48, 0.46, 0.44, 0.48, 0.52, 0.58, 0.54 over steps 1–10, identical to MPC-CEM's first iteration (same pairs, same optimisation). It peaked at 0.58 (step 9) and fell to 0.28 by step 30: more optimisation steps lowered the real success rate. We report the final step, per the protocol, and do not pick a step by its result.
-<!-- END p2 -->
-
-Open-loop prediction error vs. horizon of the official checkpoint (1–9 model steps, 192 held-out trajectories, with a "nothing moves" baseline): [results/p2_r4.md](results/p2_r4.md).
-
-Spec: [docs/p2_spec.md](docs/p2_spec.md).
-
 ## Limitations
 
 - **Simulator version:** Kaggle runs MuJoCo 3.8.1, while published LIBERO numbers use MuJoCo 2.3.7. Our success rates are not directly comparable to published ones.
@@ -189,13 +155,12 @@ Spec: [docs/p2_spec.md](docs/p2_spec.md).
 - **Meta-World extension:** one seed per model (M_s0, J_shared_s0, J_sep_s0), so seed-to-seed spread is only known from Project 1's A_s0/A_s1. The memory-mapped caches had to be warmed into RAM for speed, and the joint run downloads LIBERO's scene assets on the GPU; both are logged in [docs/deviations.md](docs/deviations.md).
 - **Two seeds per config, 100 episodes per model:** a per-config CI is about ±6 points and a per-model CI about ±8–9 points, too wide to resolve A vs. C.
 - **Small, budget-limited training:** a small expert, one fixed step count, and only the final checkpoint.
-- **Project 2:** our own training was not reproduced, the decoder plots are missing, MPC-CEM was stopped by our time limit after 4 MPC iterations, plain CEM did not reproduce the paper's 0.74, and 50 start/goal pairs give wide CIs.
 
 ## Next steps
 
 1. **A second seed for the joint models (plan step P3-4),** if their results fall within each other's CIs and the budget allows.
 2. **LoRA on the backbone.** Feasibility run 2 measured 3.39 GB peak GPU memory and 0.544 s/step at batch 16 on a T4 ([results/feasibility_run2.md](results/feasibility_run2.md)), so it fits the hardware.
-3. **World-model action selection.** Sample N action chunks from the flow head and score them with a learned world model, DINO-WM-style. This links the two projects.
+3. **World-model action selection.** Sample N action chunks from the flow head and score them with a learned world model, as in Project 2 ([dino-wm-reproduction](https://github.com/codewithadityard/dino-wm-reproduction)). This links the two projects.
 
 ## Reproduce
 
@@ -207,7 +172,6 @@ All heavy work runs on Kaggle through `notebooks/runner.ipynb`. The runner clone
 | Checks before training | `python -m scripts.m34_checks`, `python -m scripts.flow_toy` (CPU) |
 | Train + evaluate two models at once | `python -m scripts.run_pair configs/runs/A_s1.yaml configs/runs/B_s0.yaml` |
 | Extra episodes for an existing checkpoint | `python -m scripts.eval_topup` |
-| Project 2 planning | `python -m scripts.p2_run r3` |
 
 These two run on the laptop:
 - `python -m scripts.make_results_table` builds the results table.
