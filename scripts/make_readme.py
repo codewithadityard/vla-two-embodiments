@@ -137,10 +137,36 @@ def joint_block(eval_dir=EVAL_DIR):
     return "\n".join(L)
 
 
+def short(p):
+    return f"{p[2]:.1f} % (95 % CI {p[3]:.1f}–{p[4]:.1f})"
+
+
+def glance(rows, eval_dir=EVAL_DIR):
+    """Three bullets for the top of the README: language, flow vs. L1, two robots (J_shared_s0 vs. single-robot)."""
+    lang, nolang, a, c = pooled(rows, "AC"), pooled(rows, "B"), pooled(rows, "A"), pooled(rows, "C")
+    flow = ("CIs overlap, not separable at this budget" if overlap(a, c)
+            else f"CIs do not overlap: {'flow matching' if a[2] > c[2] else 'L1'} is resolvably higher")
+    L = [f"- **Language:** with the instruction {short(lang)} vs. without {short(nolang)}.",
+         f"- **Flow matching vs. L1:** {short(a)} vs. {short(c)}; {flow}."]
+    j = "J_shared_s0"
+    if all(f.exists() for f in joint_files(eval_dir, j)):
+        j_mt, j_lib = (stat(read_rows(f)) for f in joint_files(eval_dir, j))
+        m = stat(read_rows(eval_dir / "M_s0.csv"))
+        same = overlap(j_lib, a) and overlap(j_mt, m)
+        verdict = ("no resolvable difference from the single-robot models" if same
+                   else "a resolvable difference from a single-robot model (details below)")
+        L.append(f"- **Two robots:** one policy ({j}) reached {short(j_lib)} on LIBERO-Goal and {short(j_mt)} on MT10, "
+                 f"{verdict} (A: {short(a)}; M_s0: {short(m)}; one seed).")
+    else:
+        L.append("- **Two robots:** joint runs not finished yet.")
+    return "\n".join(L)
+
+
 def main():
     rows = load_rows()
     t = TABLE.read_text()
     blocks = {
+        "glance": glance(rows),
         "headline": headline(rows),
         "per_config": section(t, "Per config (seeds pooled)"),
         "per_model": section(t, "Per model"),

@@ -1,11 +1,25 @@
-# vla-two-embodiments
+# Mini-VLA: one language-conditioned policy, two robots
 
-A one-week robot-learning study on a fixed budget: free Kaggle T4 GPUs, about 30 GPU-hours, plus a laptop for code only.
+A frozen SmolVLM2-500M backbone plus an action expert trained from scratch, evaluated closed-loop in simulation on LIBERO-Goal (Franka, 7-D actions) and Meta-World MT10 (Sawyer, 4-D actions).
 
-1. **Project 1 (main): a mini vision-language-action policy on LIBERO-Goal.** It uses a frozen SmolVLM2-500M backbone and a small action expert trained from scratch. The ablation asks two questions: does language matter, and does flow matching beat L1 regression?
-2. **Extension of Project 1: two embodiments.** One policy for LIBERO-Goal (Franka) and Meta-World MT10 (Sawyer), with two action-head designs, compared against single-robot models.
+## Results at a glance
 
-Project 2 of the same week, a reproduction of DINO-WM's Wall planning with the official checkpoint, has its own repo: [dino-wm-reproduction](https://github.com/codewithadityard/dino-wm-reproduction).
+<!-- BEGIN glance -->
+- **Language:** with the instruction 77.0 % (95 % CI 72.6–80.9) vs. without 4.5 % (95 % CI 2.4–8.3).
+- **Flow matching vs. L1:** 79.0 % (95 % CI 72.8–84.1) vs. 75.0 % (95 % CI 68.6–80.5); CIs overlap, not separable at this budget.
+- **Two robots:** one policy (J_shared_s0) reached 81.0 % (95 % CI 72.2–87.5) on LIBERO-Goal and 60.0 % (95 % CI 50.2–69.1) on MT10, no resolvable difference from the single-robot models (A: 79.0 % (95 % CI 72.8–84.1); M_s0: 67.0 % (95 % CI 57.3–75.4); one seed).
+<!-- END glance -->
+
+## Rollouts
+
+Picked by a fixed rule written down in the plan before the evals: the first success and the first failure of A_s0 in its first eval (episodes 0–4), in episode order, and B_s0 at the same start state as A_s0's first success.
+
+| A_s0, task 0 ep 0: success | A_s0, task 1 ep 3: failure | B_s0 (no language), task 0 ep 0: failure |
+|---|---|---|
+| ![A_s0 success](docs/media/A_s0_task0_ep0_success.gif) | ![A_s0 failure](docs/media/A_s0_task1_ep3_fail.gif) | ![B_s0 failure](docs/media/B_s0_task0_ep0_fail.gif) |
+| "open the middle drawer of the cabinet" | "put the bowl on the stove" | "open the middle drawer of the cabinet" (instruction not given to the model) |
+
+Built on free Kaggle T4 GPUs (weekly quota ~30 GPU-hours; every run's minutes are in [docs/gpu_ledger.md](docs/gpu_ledger.md)), with seeded runs, fixed-checkpoint evaluation and Wilson 95 % CIs. Project 2, a reproduction of DINO-WM's Wall planning with the official checkpoint, has its own repo: [dino-wm-reproduction](https://github.com/codewithadityard/dino-wm-reproduction).
 
 Every number below is copied by a script (`scripts/make_readme.py`) from the result files that the Kaggle runs wrote. Every deviation from the papers or the plan is logged in [docs/deviations.md](docs/deviations.md), and every GPU minute is in [docs/gpu_ledger.md](docs/gpu_ledger.md).
 
@@ -88,15 +102,6 @@ Per task (successes, seeds pooled):
 Full table: [results/ablation_table.md](results/ablation_table.md). Per-episode results: [results/eval/](results/eval/). Per-run reports with their checks: [results/runs/](results/runs/).
 
 **How to read A vs. C.** A is a few points ahead of C, but the two confidence intervals overlap widely, and the two seeds of A differ by about as much as A and C do. This is a null result at this budget: the experiment cannot tell the two heads apart. It is *not* evidence that they are equal.
-
-## Rollouts
-
-Picked by a fixed rule written down in the plan before the evals: the first success and the first failure of A_s0 in its first eval (episodes 0–4), in episode order, and B_s0 at the same start state as A_s0's first success.
-
-| A_s0, task 0 ep 0: success | A_s0, task 1 ep 3: failure | B_s0 (no language), task 0 ep 0: failure |
-|---|---|---|
-| ![A_s0 success](docs/media/A_s0_task0_ep0_success.gif) | ![A_s0 failure](docs/media/A_s0_task1_ep3_fail.gif) | ![B_s0 failure](docs/media/B_s0_task0_ep0_fail.gif) |
-| "open the middle drawer of the cabinet" | "put the bowl on the stove" | "open the middle drawer of the cabinet" (instruction not given to the model) |
 
 ## Extension: two embodiments (Meta-World MT10)
 

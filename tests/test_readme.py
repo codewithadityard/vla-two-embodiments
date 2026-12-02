@@ -32,6 +32,11 @@ def test_videos_small():
     assert len(gifs) == 3 and all(Path(g).stat().st_size < 2_000_000 for g in gifs)
 
 
+def test_glance_matches_results():
+    from scripts.make_readme import glance
+    assert block("glance") == glance(load_rows())
+
+
 def test_meta_world_blocks_match_results():
     from scripts.make_readme import joint_block, mw_baseline_block
     assert block("mw_baseline") == mw_baseline_block()
