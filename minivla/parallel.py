@@ -10,6 +10,13 @@ import sys
 import threading
 
 
+def run_mode(mem_available_gb, cache_gb, min_free_gb):
+    """Joint runs (decided 2026-12-02): "parallel" if the free system memory after warming the caches is at least
+    min_free_gb, else "sequential" (one job after the other). MemAvailable counts the warmed page cache as free, so
+    the caches' size is subtracted: the memory left for the processes without evicting the caches."""
+    return "parallel" if mem_available_gb - cache_gb >= min_free_gb else "sequential"
+
+
 def answer_libero_question():
     """LIBERO asks a yes/no question on its first import. Import it here once (the runner answers on our
     stdin), so the config file exists and the children, whose stdin is closed, never ask."""

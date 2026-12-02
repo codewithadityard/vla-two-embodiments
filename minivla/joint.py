@@ -79,7 +79,8 @@ class JointData:
 
 def prepare_joint(cfg, device="cuda"):
     """Both robots' inputs on Kaggle, each exactly as its single-robot model has them (LIBERO as A: split, train
-    stats, fixed val subset; MT10 as M: P3-0b split and stats), both caches memory-mapped without a warm-up.
+    stats, fixed val subset; MT10 as M: P3-0b split and stats), both caches memory-mapped; not read here (run_pair
+    warms them once into the page cache that both jobs share).
     Returns (data, train_rows, {"libero": val_rows, "mt10": val_rows}, [stats LIBERO, stats MT10])."""
     dl, train_l, val_l, stats_l = prepare(cfg, device, warm=False)
     dm, train_m, val_m, stats_m = prepare_mw({**cfg, "data": cfg["data_mw"]}, device=device)

@@ -5,11 +5,12 @@ and on LIBERO-Goal (as Project 1's A_s0 / A_s1). No checkpoint is ever chosen by
   python -m scripts.run_pair --module scripts.train_eval_joint configs/runs/J_shared_s0.yaml configs/runs/J_sep_s0.yaml
 
 Inputs (attached, nothing is downloaded): the LIBERO cache (notebook7b470429e6) + libero-goal-lowdim, vla-p3-1-data
-(MT10 table, offline backbone) and vla-p3-1-cache (MT10 cache). Both caches are memory-mapped without a warm-up.
+(MT10 table, offline backbone) and vla-p3-1-cache (MT10 cache). Both caches are memory-mapped; run_pair warms them
+once into the OS page cache before the jobs start (outputs/warm.json), so both jobs share one copy.
 
 Resume: if an earlier session's output of this run is attached (<name>/final.pt), training is skipped and eval
 continues from that checkpoint, keeping the episodes already in its eval CSVs (same seeds, so the same episodes).
-No new episode starts after eval.stop_after_hours (Kaggle's 12-hour limit): everything so far stays in outputs/<name>/
+No new episode starts after eval.stop_after_hours from the session start (Kaggle's 12-hour limit): everything so far stays in outputs/<name>/
 and the run exits 3 ("eval incomplete, resume"). Exits 1 if a check fails.
 """
 import sys
@@ -20,6 +21,7 @@ use_attached_hub_cache("p3_1_data/hf_cache.tar")  # before transformers is impor
 
 import glob  # noqa: E402
 import json  # noqa: E402
+import os  # noqa: E402
 import shutil  # noqa: E402
 import time  # noqa: E402
 from pathlib import Path  # noqa: E402
@@ -67,7 +69,8 @@ def main(run_path):
     cfg = load_config(run_path)
     name, steps = cfg["name"], cfg["train"]["steps"]
     seed_everything(cfg["seed"])
-    deadline = t_start + cfg["eval"]["stop_after_hours"] * 3600
+    session_start = float(os.environ.get("MINIVLA_SESSION_START", t_start))  # set by run_pair (sequential jobs)
+    deadline = session_start + cfg["eval"]["stop_after_hours"] * 3600
     out = Path("outputs") / name
     out.mkdir(parents=True, exist_ok=True)
     mt10 = sorted(json.loads(SPLIT.read_text())["mt10"])
@@ -83,7 +86,12 @@ def main(run_path):
     bb = Backbone(cfg["backbone"]["name"], cfg["backbone"]["revision"], cfg["backbone"]["num_layers"])
     check("online backbone prefix length == LIBERO cache prefix == MT10 full prefix (common layout)",
           bb.prefix_len == d.n_prefix == d.parts[MT10].meta["full_prefix_len"], f"{bb.prefix_len} vs {d.n_prefix}")
-    check("both caches memory-mapped, not warmed", not any(p.warm for p in d.parts), d.describe())
+    wf = Path("outputs/warm.json")
+    warm = json.loads(wf.read_text()) if wf.exists() else None
+    check("both caches memory-mapped (no copy per process), warmed once into the shared page cache by run_pair",
+          warm is not None and sorted(warm["files"]) == sorted(map(str, d.files)) and not any(p.warm for p in d.parts),
+          f"{warm['cache_gb']:.1f} GB in {warm['warm_min']:.1f} min; free after warming {warm['free_after_warm_gb']:.1f} "
+          f"GB (needed {warm['min_free_gb']:.0f}); jobs run {warm['mode']}" if warm else "outputs/warm.json missing")
     preflight_envs(cfg, mt10[0])
     check("preflight: offline backbone + one step in LIBERO and in MetaworldEnv", True)
     baselines = {k: zero_baseline_l1(d, v) for k, v in val.items()}
@@ -152,7 +160,11 @@ def main(run_path):
          f"steps, batch {cfg['train']['batch']} (half per robot), state/action dims {j['state_dims']}/{j['act_dims']} "
          f"[LIBERO, MT10]; GPU {torch.cuda.get_device_name()}",
          f"- Training: {mem['train_min']:.1f} min ({mem['sec_per_step']:.4f} s/step without validation)",
-         f"- Memory during training: peak resident set (VmHWM, memmap pages included) {mem['peak_rss_gb']:.2f} GB; "
+         *([f"- Caches warmed once into the shared page cache before the jobs: {warm['cache_gb']:.1f} GB in "
+            f"{warm['warm_min']:.1f} min; free memory after warming {warm['free_after_warm_gb']:.1f} GB (MemAvailable "
+            f"{warm['mem_available_gb']:.1f} GB minus the caches; MemFree {warm['mem_free_gb']:.1f} GB); needed "
+            f"{warm['min_free_gb']:.0f} GB to run both jobs at once; **jobs ran {warm['mode']}**"] if warm else []),
+         f"- Memory during training (this process): peak resident set (VmHWM, memmap pages included) {mem['peak_rss_gb']:.2f} GB; "
          f"lowest free system memory (MemAvailable) {mem['min_available_gb']:.1f} GB; max page cache "
          f"{mem['max_page_cache_gb']:.1f} GB of {mem['ram_total_gb']:.1f} GB RAM",
          f"- Val L1 (normalized, fixed subsets, final checkpoint): LIBERO {final_val['libero']:.4f} (baseline "
