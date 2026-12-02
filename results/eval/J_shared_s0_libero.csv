@@ -1,0 +1,101 @@
+run,env_task,instruction,episode,seed,success,steps,seconds
+J_shared_s0,0,open the middle drawer of the cabinet,0,1000,1,144,64.6
+J_shared_s0,0,open the middle drawer of the cabinet,1,1001,1,121,55.0
+J_shared_s0,0,open the middle drawer of the cabinet,2,1002,1,137,59.5
+J_shared_s0,0,open the middle drawer of the cabinet,3,1003,1,130,55.9
+J_shared_s0,0,open the middle drawer of the cabinet,4,1004,0,300,115.8
+J_shared_s0,0,open the middle drawer of the cabinet,5,1005,1,119,53.9
+J_shared_s0,0,open the middle drawer of the cabinet,6,1006,1,122,54.5
+J_shared_s0,0,open the middle drawer of the cabinet,7,1007,0,300,113.8
+J_shared_s0,0,open the middle drawer of the cabinet,8,1008,1,121,55.0
+J_shared_s0,0,open the middle drawer of the cabinet,9,1009,1,116,54.0
+J_shared_s0,1,put the bowl on the stove,0,1000,1,84,44.1
+J_shared_s0,1,put the bowl on the stove,1,1001,1,87,45.2
+J_shared_s0,1,put the bowl on the stove,2,1002,1,84,45.3
+J_shared_s0,1,put the bowl on the stove,3,1003,1,84,44.8
+J_shared_s0,1,put the bowl on the stove,4,1004,1,95,50.0
+J_shared_s0,1,put the bowl on the stove,5,1005,1,87,46.1
+J_shared_s0,1,put the bowl on the stove,6,1006,1,76,41.5
+J_shared_s0,1,put the bowl on the stove,7,1007,1,86,45.7
+J_shared_s0,1,put the bowl on the stove,8,1008,1,83,43.4
+J_shared_s0,1,put the bowl on the stove,9,1009,1,94,47.9
+J_shared_s0,2,put the wine bottle on top of the cabinet,0,1000,1,86,46.1
+J_shared_s0,2,put the wine bottle on top of the cabinet,1,1001,1,88,46.8
+J_shared_s0,2,put the wine bottle on top of the cabinet,2,1002,1,102,52.8
+J_shared_s0,2,put the wine bottle on top of the cabinet,3,1003,1,97,49.7
+J_shared_s0,2,put the wine bottle on top of the cabinet,4,1004,0,300,129.1
+J_shared_s0,2,put the wine bottle on top of the cabinet,5,1005,1,85,45.8
+J_shared_s0,2,put the wine bottle on top of the cabinet,6,1006,1,104,52.6
+J_shared_s0,2,put the wine bottle on top of the cabinet,7,1007,1,90,47.9
+J_shared_s0,2,put the wine bottle on top of the cabinet,8,1008,1,87,46.4
+J_shared_s0,2,put the wine bottle on top of the cabinet,9,1009,1,83,42.8
+J_shared_s0,3,open the top drawer and put the bowl inside,0,1000,1,186,84.3
+J_shared_s0,3,open the top drawer and put the bowl inside,1,1001,1,174,78.7
+J_shared_s0,3,open the top drawer and put the bowl inside,2,1002,0,300,124.8
+J_shared_s0,3,open the top drawer and put the bowl inside,3,1003,1,182,79.9
+J_shared_s0,3,open the top drawer and put the bowl inside,4,1004,1,174,80.5
+J_shared_s0,3,open the top drawer and put the bowl inside,5,1005,1,175,80.4
+J_shared_s0,3,open the top drawer and put the bowl inside,6,1006,1,177,77.4
+J_shared_s0,3,open the top drawer and put the bowl inside,7,1007,1,193,84.7
+J_shared_s0,3,open the top drawer and put the bowl inside,8,1008,1,175,79.6
+J_shared_s0,3,open the top drawer and put the bowl inside,9,1009,1,192,84.5
+J_shared_s0,4,put the bowl on top of the cabinet,0,1000,1,86,45.0
+J_shared_s0,4,put the bowl on top of the cabinet,1,1001,1,85,43.7
+J_shared_s0,4,put the bowl on top of the cabinet,2,1002,1,86,44.1
+J_shared_s0,4,put the bowl on top of the cabinet,3,1003,1,89,44.8
+J_shared_s0,4,put the bowl on top of the cabinet,4,1004,1,81,42.3
+J_shared_s0,4,put the bowl on top of the cabinet,5,1005,0,300,126.8
+J_shared_s0,4,put the bowl on top of the cabinet,6,1006,0,300,124.1
+J_shared_s0,4,put the bowl on top of the cabinet,7,1007,0,300,125.7
+J_shared_s0,4,put the bowl on top of the cabinet,8,1008,1,81,42.6
+J_shared_s0,4,put the bowl on top of the cabinet,9,1009,1,85,44.7
+J_shared_s0,5,push the plate to the front of the stove,0,1000,1,114,52.1
+J_shared_s0,5,push the plate to the front of the stove,1,1001,1,122,53.7
+J_shared_s0,5,push the plate to the front of the stove,2,1002,0,300,117.5
+J_shared_s0,5,push the plate to the front of the stove,3,1003,1,108,48.7
+J_shared_s0,5,push the plate to the front of the stove,4,1004,0,300,111.8
+J_shared_s0,5,push the plate to the front of the stove,5,1005,0,300,117.3
+J_shared_s0,5,push the plate to the front of the stove,6,1006,1,108,48.7
+J_shared_s0,5,push the plate to the front of the stove,7,1007,1,116,50.7
+J_shared_s0,5,push the plate to the front of the stove,8,1008,1,109,49.7
+J_shared_s0,5,push the plate to the front of the stove,9,1009,1,125,55.9
+J_shared_s0,6,put the cream cheese in the bowl,0,1000,1,84,42.0
+J_shared_s0,6,put the cream cheese in the bowl,1,1001,1,96,46.4
+J_shared_s0,6,put the cream cheese in the bowl,2,1002,0,300,123.1
+J_shared_s0,6,put the cream cheese in the bowl,3,1003,1,92,46.9
+J_shared_s0,6,put the cream cheese in the bowl,4,1004,1,89,45.4
+J_shared_s0,6,put the cream cheese in the bowl,5,1005,0,300,135.0
+J_shared_s0,6,put the cream cheese in the bowl,6,1006,1,81,47.7
+J_shared_s0,6,put the cream cheese in the bowl,7,1007,1,82,48.9
+J_shared_s0,6,put the cream cheese in the bowl,8,1008,1,87,50.7
+J_shared_s0,6,put the cream cheese in the bowl,9,1009,0,300,139.9
+J_shared_s0,7,turn on the stove,0,1000,1,80,45.2
+J_shared_s0,7,turn on the stove,1,1001,1,72,40.5
+J_shared_s0,7,turn on the stove,2,1002,1,74,41.1
+J_shared_s0,7,turn on the stove,3,1003,1,75,40.0
+J_shared_s0,7,turn on the stove,4,1004,0,300,126.8
+J_shared_s0,7,turn on the stove,5,1005,1,91,45.8
+J_shared_s0,7,turn on the stove,6,1006,1,81,42.8
+J_shared_s0,7,turn on the stove,7,1007,1,70,38.4
+J_shared_s0,7,turn on the stove,8,1008,1,73,39.4
+J_shared_s0,7,turn on the stove,9,1009,1,112,55.5
+J_shared_s0,8,put the bowl on the plate,0,1000,1,73,42.1
+J_shared_s0,8,put the bowl on the plate,1,1001,1,71,40.2
+J_shared_s0,8,put the bowl on the plate,2,1002,1,82,44.8
+J_shared_s0,8,put the bowl on the plate,3,1003,0,300,132.8
+J_shared_s0,8,put the bowl on the plate,4,1004,1,77,43.7
+J_shared_s0,8,put the bowl on the plate,5,1005,0,300,135.7
+J_shared_s0,8,put the bowl on the plate,6,1006,1,71,44.9
+J_shared_s0,8,put the bowl on the plate,7,1007,1,72,42.9
+J_shared_s0,8,put the bowl on the plate,8,1008,1,72,43.1
+J_shared_s0,8,put the bowl on the plate,9,1009,1,81,47.3
+J_shared_s0,9,put the wine bottle on the rack,0,1000,1,147,74.0
+J_shared_s0,9,put the wine bottle on the rack,1,1001,1,135,67.3
+J_shared_s0,9,put the wine bottle on the rack,2,1002,0,300,132.9
+J_shared_s0,9,put the wine bottle on the rack,3,1003,1,149,73.6
+J_shared_s0,9,put the wine bottle on the rack,4,1004,1,151,73.6
+J_shared_s0,9,put the wine bottle on the rack,5,1005,0,300,127.3
+J_shared_s0,9,put the wine bottle on the rack,6,1006,1,148,72.0
+J_shared_s0,9,put the wine bottle on the rack,7,1007,1,128,64.6
+J_shared_s0,9,put the wine bottle on the rack,8,1008,0,300,136.5
+J_shared_s0,9,put the wine bottle on the rack,9,1009,1,141,69.0

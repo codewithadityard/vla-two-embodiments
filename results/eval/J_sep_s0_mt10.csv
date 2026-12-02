@@ -1,0 +1,101 @@
+run,env_task,instruction,episode,seed,success,steps,seconds
+J_sep_s0,button-press-topdown-v3,Press a button from the top,0,1000,1,67,20.8
+J_sep_s0,button-press-topdown-v3,Press a button from the top,1,1001,1,58,16.8
+J_sep_s0,button-press-topdown-v3,Press a button from the top,2,1002,1,64,17.4
+J_sep_s0,button-press-topdown-v3,Press a button from the top,3,1003,1,71,19.2
+J_sep_s0,button-press-topdown-v3,Press a button from the top,4,1004,1,70,19.5
+J_sep_s0,button-press-topdown-v3,Press a button from the top,5,1005,1,73,20.3
+J_sep_s0,button-press-topdown-v3,Press a button from the top,6,1006,1,74,20.3
+J_sep_s0,button-press-topdown-v3,Press a button from the top,7,1007,1,65,18.3
+J_sep_s0,button-press-topdown-v3,Press a button from the top,8,1008,1,72,19.7
+J_sep_s0,button-press-topdown-v3,Press a button from the top,9,1009,1,74,20.5
+J_sep_s0,door-open-v3,Open a door with a revolving joint,0,1000,1,72,20.5
+J_sep_s0,door-open-v3,Open a door with a revolving joint,1,1001,1,74,19.9
+J_sep_s0,door-open-v3,Open a door with a revolving joint,2,1002,1,78,21.6
+J_sep_s0,door-open-v3,Open a door with a revolving joint,3,1003,1,80,22.2
+J_sep_s0,door-open-v3,Open a door with a revolving joint,4,1004,1,77,21.5
+J_sep_s0,door-open-v3,Open a door with a revolving joint,5,1005,1,78,22.1
+J_sep_s0,door-open-v3,Open a door with a revolving joint,6,1006,1,74,21.0
+J_sep_s0,door-open-v3,Open a door with a revolving joint,7,1007,1,76,20.9
+J_sep_s0,door-open-v3,Open a door with a revolving joint,8,1008,1,83,23.1
+J_sep_s0,door-open-v3,Open a door with a revolving joint,9,1009,1,76,21.0
+J_sep_s0,drawer-close-v3,Push and close a drawer,0,1000,1,73,20.3
+J_sep_s0,drawer-close-v3,Push and close a drawer,1,1001,1,78,20.3
+J_sep_s0,drawer-close-v3,Push and close a drawer,2,1002,1,75,20.0
+J_sep_s0,drawer-close-v3,Push and close a drawer,3,1003,1,77,21.2
+J_sep_s0,drawer-close-v3,Push and close a drawer,4,1004,1,75,20.2
+J_sep_s0,drawer-close-v3,Push and close a drawer,5,1005,1,76,20.4
+J_sep_s0,drawer-close-v3,Push and close a drawer,6,1006,1,75,20.6
+J_sep_s0,drawer-close-v3,Push and close a drawer,7,1007,1,76,20.5
+J_sep_s0,drawer-close-v3,Push and close a drawer,8,1008,1,76,20.4
+J_sep_s0,drawer-close-v3,Push and close a drawer,9,1009,1,77,21.1
+J_sep_s0,drawer-open-v3,Open a drawer,0,1000,1,86,22.6
+J_sep_s0,drawer-open-v3,Open a drawer,1,1001,1,86,22.6
+J_sep_s0,drawer-open-v3,Open a drawer,2,1002,1,84,22.6
+J_sep_s0,drawer-open-v3,Open a drawer,3,1003,0,500,130.9
+J_sep_s0,drawer-open-v3,Open a drawer,4,1004,1,90,23.4
+J_sep_s0,drawer-open-v3,Open a drawer,5,1005,0,500,130.6
+J_sep_s0,drawer-open-v3,Open a drawer,6,1006,1,79,20.3
+J_sep_s0,drawer-open-v3,Open a drawer,7,1007,1,87,23.0
+J_sep_s0,drawer-open-v3,Open a drawer,8,1008,0,500,131.9
+J_sep_s0,drawer-open-v3,Open a drawer,9,1009,1,92,24.4
+J_sep_s0,peg-insert-side-v3,Insert a peg sideways,0,1000,1,386,104.6
+J_sep_s0,peg-insert-side-v3,Insert a peg sideways,1,1001,0,500,130.0
+J_sep_s0,peg-insert-side-v3,Insert a peg sideways,2,1002,0,500,131.0
+J_sep_s0,peg-insert-side-v3,Insert a peg sideways,3,1003,0,500,128.7
+J_sep_s0,peg-insert-side-v3,Insert a peg sideways,4,1004,0,500,130.4
+J_sep_s0,peg-insert-side-v3,Insert a peg sideways,5,1005,0,500,130.3
+J_sep_s0,peg-insert-side-v3,Insert a peg sideways,6,1006,1,159,43.1
+J_sep_s0,peg-insert-side-v3,Insert a peg sideways,7,1007,0,500,130.0
+J_sep_s0,peg-insert-side-v3,Insert a peg sideways,8,1008,0,500,129.7
+J_sep_s0,peg-insert-side-v3,Insert a peg sideways,9,1009,0,500,129.6
+J_sep_s0,pick-place-v3,Pick and place a puck to a goal,0,1000,0,500,132.1
+J_sep_s0,pick-place-v3,Pick and place a puck to a goal,1,1001,0,500,129.9
+J_sep_s0,pick-place-v3,Pick and place a puck to a goal,2,1002,1,72,19.8
+J_sep_s0,pick-place-v3,Pick and place a puck to a goal,3,1003,0,500,131.4
+J_sep_s0,pick-place-v3,Pick and place a puck to a goal,4,1004,0,500,130.6
+J_sep_s0,pick-place-v3,Pick and place a puck to a goal,5,1005,0,500,130.3
+J_sep_s0,pick-place-v3,Pick and place a puck to a goal,6,1006,1,63,17.7
+J_sep_s0,pick-place-v3,Pick and place a puck to a goal,7,1007,1,85,21.2
+J_sep_s0,pick-place-v3,Pick and place a puck to a goal,8,1008,0,500,131.4
+J_sep_s0,pick-place-v3,Pick and place a puck to a goal,9,1009,0,500,130.0
+J_sep_s0,push-v3,Push the puck to a goal,0,1000,0,500,132.5
+J_sep_s0,push-v3,Push the puck to a goal,1,1001,1,68,18.5
+J_sep_s0,push-v3,Push the puck to a goal,2,1002,0,500,129.7
+J_sep_s0,push-v3,Push the puck to a goal,3,1003,1,56,15.9
+J_sep_s0,push-v3,Push the puck to a goal,4,1004,1,63,17.8
+J_sep_s0,push-v3,Push the puck to a goal,5,1005,1,67,16.6
+J_sep_s0,push-v3,Push the puck to a goal,6,1006,1,67,17.6
+J_sep_s0,push-v3,Push the puck to a goal,7,1007,1,73,19.3
+J_sep_s0,push-v3,Push the puck to a goal,8,1008,1,61,16.6
+J_sep_s0,push-v3,Push the puck to a goal,9,1009,0,500,129.6
+J_sep_s0,reach-v3,Reach a goal position,0,1000,0,500,131.0
+J_sep_s0,reach-v3,Reach a goal position,1,1001,0,500,128.6
+J_sep_s0,reach-v3,Reach a goal position,2,1002,1,90,23.7
+J_sep_s0,reach-v3,Reach a goal position,3,1003,0,500,128.5
+J_sep_s0,reach-v3,Reach a goal position,4,1004,0,500,129.4
+J_sep_s0,reach-v3,Reach a goal position,5,1005,0,500,130.8
+J_sep_s0,reach-v3,Reach a goal position,6,1006,0,500,130.0
+J_sep_s0,reach-v3,Reach a goal position,7,1007,1,66,16.9
+J_sep_s0,reach-v3,Reach a goal position,8,1008,0,500,128.7
+J_sep_s0,reach-v3,Reach a goal position,9,1009,0,500,126.0
+J_sep_s0,window-close-v3,Push and close a window,0,1000,1,81,24.1
+J_sep_s0,window-close-v3,Push and close a window,1,1001,1,73,20.0
+J_sep_s0,window-close-v3,Push and close a window,2,1002,1,80,21.8
+J_sep_s0,window-close-v3,Push and close a window,3,1003,0,500,131.6
+J_sep_s0,window-close-v3,Push and close a window,4,1004,0,500,133.0
+J_sep_s0,window-close-v3,Push and close a window,5,1005,1,86,22.8
+J_sep_s0,window-close-v3,Push and close a window,6,1006,1,86,22.8
+J_sep_s0,window-close-v3,Push and close a window,7,1007,1,83,22.3
+J_sep_s0,window-close-v3,Push and close a window,8,1008,1,99,26.6
+J_sep_s0,window-close-v3,Push and close a window,9,1009,0,500,131.5
+J_sep_s0,window-open-v3,Push and open a window,0,1000,1,84,24.0
+J_sep_s0,window-open-v3,Push and open a window,1,1001,1,85,23.3
+J_sep_s0,window-open-v3,Push and open a window,2,1002,1,89,24.0
+J_sep_s0,window-open-v3,Push and open a window,3,1003,0,500,129.5
+J_sep_s0,window-open-v3,Push and open a window,4,1004,0,500,131.5
+J_sep_s0,window-open-v3,Push and open a window,5,1005,1,104,28.5
+J_sep_s0,window-open-v3,Push and open a window,6,1006,0,500,130.3
+J_sep_s0,window-open-v3,Push and open a window,7,1007,1,93,24.8
+J_sep_s0,window-open-v3,Push and open a window,8,1008,1,336,87.4
+J_sep_s0,window-open-v3,Push and open a window,9,1009,0,500,131.3

@@ -145,7 +145,66 @@ Joint models only if >= 6/10 successes on at least 4 of the 7 easy MT10 tasks.
 ### Joint models: results
 
 <!-- BEGIN joint -->
-_Joint runs J_shared_s0 and J_sep_s0 (`vla-p3-3-joint`) have not finished. This block is filled by `python -m scripts.make_readme` from `results/eval/J_*_s0_mt10.csv` and `results/eval/J_*_s0_libero.csv`, which the run writes only when its eval is complete._
+Meta-World MT10 (final checkpoints):
+
+| Model | Successes | Rate (%) | Wilson 95 % CI (%) |
+|---|---|---|---|
+| M_s0 | 67/100 | 67.0 | 57.3–75.4 |
+| J_shared_s0 | 60/100 | 60.0 | 50.2–69.1 |
+| J_sep_s0 | 64/100 | 64.0 | 54.2–72.7 |
+
+LIBERO-Goal (final checkpoints; A from Project 1, same eval protocol and episodes):
+
+| Model | Successes | Rate (%) | Wilson 95 % CI (%) |
+|---|---|---|---|
+| A_s0 | 82/100 | 82.0 | 73.3–88.3 |
+| A_s1 | 76/100 | 76.0 | 66.8–83.3 |
+| A (A_s0 + A_s1) | 158/200 | 79.0 | 72.8–84.1 |
+| J_shared_s0 | 81/100 | 81.0 | 72.2–87.5 |
+| J_sep_s0 | 75/100 | 75.0 | 65.7–82.5 |
+
+Comparisons fixed in the plan before any eval, read as in Project 1 (a difference counts only if the Wilson 95 % CIs do not overlap):
+
+- **J_shared_s0 (shared padded head + embodiment token)**
+  - MT10, transfer or interference: J_shared_s0 vs. M_s0: -7.0 points; the CIs overlap: no resolvable difference.
+  - LIBERO, transfer or interference: J_shared_s0 vs. A (two seeds pooled): +2.0 points; the CIs overlap: no resolvable difference.
+- **J_sep_s0 (separate heads)**
+  - MT10, transfer or interference: J_sep_s0 vs. M_s0: -3.0 points; the CIs overlap: no resolvable difference.
+  - LIBERO, transfer or interference: J_sep_s0 vs. A (two seeds pooled): -4.0 points; the CIs overlap: no resolvable difference.
+- **Head design**: MT10: J_shared_s0 vs. J_sep_s0: -4.0 points; the CIs overlap: no resolvable difference. LIBERO: J_shared_s0 vs. J_sep_s0: +6.0 points; the CIs overlap: no resolvable difference.
+- Seed spread for scale: A_s0 vs. A_s1 differ by +6.0 points. The joint models have one seed each.
+
+Per task, MT10:
+
+| Task | M_s0 | J_shared_s0 | J_sep_s0 |
+|---|---|---|---|
+| button-press-topdown-v3: Press a button from the top | 10/10 | 10/10 | 10/10 |
+| door-open-v3: Open a door with a revolving joint | 10/10 | 9/10 | 10/10 |
+| drawer-close-v3: Push and close a drawer | 10/10 | 10/10 | 10/10 |
+| drawer-open-v3: Open a drawer | 7/10 | 7/10 | 7/10 |
+| peg-insert-side-v3: Insert a peg sideways | 4/10 | 2/10 | 2/10 |
+| pick-place-v3: Pick and place a puck to a goal | 3/10 | 2/10 | 3/10 |
+| push-v3: Push the puck to a goal | 9/10 | 8/10 | 7/10 |
+| reach-v3: Reach a goal position | 2/10 | 2/10 | 2/10 |
+| window-close-v3: Push and close a window | 7/10 | 5/10 | 7/10 |
+| window-open-v3: Push and open a window | 5/10 | 5/10 | 6/10 |
+
+Per task, LIBERO-Goal (A: two seeds pooled):
+
+| Task | A | J_shared_s0 | J_sep_s0 |
+|---|---|---|---|
+| 0: open the middle drawer of the cabinet | 14/20 | 8/10 | 8/10 |
+| 1: put the bowl on the stove | 17/20 | 10/10 | 8/10 |
+| 2: put the wine bottle on top of the cabinet | 15/20 | 9/10 | 9/10 |
+| 3: open the top drawer and put the bowl inside | 17/20 | 9/10 | 9/10 |
+| 4: put the bowl on top of the cabinet | 19/20 | 7/10 | 9/10 |
+| 5: push the plate to the front of the stove | 18/20 | 7/10 | 9/10 |
+| 6: put the cream cheese in the bowl | 12/20 | 7/10 | 5/10 |
+| 7: turn on the stove | 17/20 | 9/10 | 9/10 |
+| 8: put the bowl on the plate | 17/20 | 8/10 | 8/10 |
+| 9: put the wine bottle on the rack | 12/20 | 7/10 | 1/10 |
+
+Run reports (checks, training time, memory, LIBERO asset download): [results/runs/J_shared_s0.md](results/runs/J_shared_s0.md), [results/runs/J_sep_s0.md](results/runs/J_sep_s0.md).
 <!-- END joint -->
 
 ## Limitations
