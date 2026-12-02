@@ -93,7 +93,11 @@ def main(run_path):
           f"{warm['cache_gb']:.1f} GB in {warm['warm_min']:.1f} min; free after warming {warm['free_after_warm_gb']:.1f} "
           f"GB (needed {warm['min_free_gb']:.0f}); jobs run {warm['mode']}" if warm else "outputs/warm.json missing")
     preflight_envs(cfg, mt10[0])
-    check("preflight: offline backbone + one step in LIBERO and in MetaworldEnv", True)
+    af = Path("outputs/libero_assets.json")
+    assets = json.loads(af.read_text()) if af.exists() else None
+    check("preflight: offline backbone + one step in LIBERO and in MetaworldEnv", True,
+          f"LIBERO assets downloaded once by run_pair: {assets['revision'][:7]}, {assets['on_disk_gb']:.3f} GB, "
+          f"{assets['minutes']:.2f} min" if assets else "")
     baselines = {k: zero_baseline_l1(d, v) for k, v in val.items()}
 
     # train, or resume from an earlier session's final checkpoint
