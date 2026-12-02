@@ -3,7 +3,8 @@
 A one-week robot-learning study on a fixed budget: free Kaggle T4 GPUs, about 30 GPU-hours, plus a laptop for code only.
 
 1. **Project 1 (main): a mini vision-language-action policy on LIBERO-Goal.** It uses a frozen SmolVLM2-500M backbone and a small action expert trained from scratch. The ablation asks two questions: does language matter, and does flow matching beat L1 regression?
-2. **Project 2: DINO-WM on the Wall task.** This is a *reproduction of evaluation and planning with the official checkpoint; training not reproduced.*
+2. **Extension of Project 1: two embodiments.** One policy for LIBERO-Goal (Franka) and Meta-World MT10 (Sawyer), with two action-head designs, compared against single-robot models.
+3. **Project 2: DINO-WM on the Wall task.** This is a *reproduction of evaluation and planning with the official checkpoint; training not reproduced.*
 
 Every number below is copied by a script (`scripts/make_readme.py`) from the result files that the Kaggle runs wrote. Every deviation from the papers or the plan is logged in [docs/deviations.md](docs/deviations.md), and every GPU minute is in [docs/gpu_ledger.md](docs/gpu_ledger.md).
 
@@ -96,6 +97,56 @@ Picked by a fixed rule written down in the plan before the evals: the first succ
 | ![A_s0 success](docs/media/A_s0_task0_ep0_success.gif) | ![A_s0 failure](docs/media/A_s0_task1_ep3_fail.gif) | ![B_s0 failure](docs/media/B_s0_task0_ep0_fail.gif) |
 | "open the middle drawer of the cabinet" | "put the bowl on the stove" | "open the middle drawer of the cabinet" (instruction not given to the model) |
 
+## Extension: two embodiments (Meta-World MT10)
+
+Plan: [docs/p3_metaworld_plan.md](docs/p3_metaworld_plan.md); data report: [docs/data_report_metaworld.md](docs/data_report_metaworld.md). Every deviation is in the P3 part of [docs/deviations.md](docs/deviations.md).
+
+**Questions.**
+- Does one action expert trained on both robots work on both, or does sharing hurt one of them (transfer vs. interference)?
+- Which action-head design handles two robots with different state and action sizes better?
+
+**Data.**
+- `lerobot/metaworld_mt50`, restricted to the MT10 tasks (picked through the instruction-to-task mapping in [results/p3_0b_probe.md](results/p3_0b_probe.md)).
+- Demos that never reach success are left out before the train/val split; actions are clipped to the simulator's bounds before the normalization stats are computed.
+- Meta-World has one camera. The backbone still sees two images (the second one black, so the prefix layout matches LIBERO's), and the black image's tokens are left out when the cache is written.
+
+**Models.** All use config A's recipe: language + flow matching, the same frozen backbone, expert size, optimiser and schedule shape. Only the final checkpoint is evaluated.
+- **M_s0 (single robot):** MT10 only, the same number of steps as A.
+- **J_shared_s0 (shared padded head + embodiment token):** one state input and one action output, padded to LIBERO's sizes. The padded values are exactly zero everywhere the expert sees them, including the noisy action input of every flow step, and the loss ignores them. A learned token per robot is added to the expert's memory.
+- **J_sep_s0 (separate heads):** a shared expert trunk with a per-robot state projection, noisy-action projection and action output; no padding and no embodiment token.
+- Both joint models train for twice A's steps on batches that are half LIBERO, half MT10, so each robot gets about as many samples as its single-robot model. Each robot keeps its own split and normalization stats.
+- Both use one token layout: MT10's stored tokens go back to their LIBERO positions, and the left-out positions are masked.
+
+**Evaluation.**
+- MT10: LeRobot's `MetaworldEnv`, every MT10 task, with the episode count, reset seeds and chunk execution of Project 1's protocol.
+- LIBERO-Goal: exactly Project 1's protocol, so the joint models compare directly with A_s0 and A_s1.
+
+**M_s0 and the baseline gate.** The gate rule was written in the plan before the MT10 cache was built; rule, per-task counts and verdict are copied from M_s0's run report.
+
+<!-- BEGIN mw_baseline -->
+**M_s0 (MT10 only, config A's recipe), final checkpoint: 67/100 = 67.0 % (95 % CI 57.3–75.4).** Report with all checks: [results/runs/M_s0.md](results/runs/M_s0.md).
+
+Joint models only if >= 6/10 successes on at least 4 of the 7 easy MT10 tasks.
+
+| Easy task | Successes |
+|---|---|
+| button-press-topdown-v3 | 10/10 |
+| door-open-v3 | 10/10 |
+| drawer-close-v3 | 10/10 |
+| drawer-open-v3 | 7/10 |
+| reach-v3 | 2/10 |
+| window-close-v3 | 7/10 |
+| window-open-v3 | 5/10 |
+
+**Gate: PASS** (5 of 7 easy tasks at >= 6/10).
+<!-- END mw_baseline -->
+
+### Joint models: results
+
+<!-- BEGIN joint -->
+_Joint runs J_shared_s0 and J_sep_s0 (`vla-p3-3-joint`) have not finished. This block is filled by `python -m scripts.make_readme` from `results/eval/J_*_s0_mt10.csv` and `results/eval/J_*_s0_libero.csv`, which the run writes only when its eval is complete._
+<!-- END joint -->
+
 ## Project 2: DINO-WM on Wall
 
 **Reproduction of evaluation and planning with the official checkpoint; training not reproduced.**
@@ -135,14 +186,14 @@ Spec: [docs/p2_spec.md](docs/p2_spec.md).
 
 - **Simulator version:** Kaggle runs MuJoCo 3.8.1, while published LIBERO numbers use MuJoCo 2.3.7. Our success rates are not directly comparable to published ones.
 - **Frozen backbone:** `smolvla_libero` fine-tunes the VLM. Ours is frozen with cached features, so there is no image augmentation. The prefix is also causal, with images placed before the instruction, so image features never see the instruction ([docs/deviations.md](docs/deviations.md)).
-- **Single embodiment:** only the LIBERO Franka arm. Meta-World was cut this week.
+- **Meta-World extension:** one seed per model (M_s0, J_shared_s0, J_sep_s0), so seed-to-seed spread is only known from Project 1's A_s0/A_s1. The memory-mapped caches had to be warmed into RAM for speed, and the joint run downloads LIBERO's scene assets on the GPU; both are logged in [docs/deviations.md](docs/deviations.md).
 - **Two seeds per config, 100 episodes per model:** a per-config CI is about ±6 points and a per-model CI about ±8–9 points, too wide to resolve A vs. C.
 - **Small, budget-limited training:** a small expert, one fixed step count, and only the final checkpoint.
 - **Project 2:** our own training was not reproduced, the decoder plots are missing, MPC-CEM was stopped by our time limit after 4 MPC iterations, plain CEM did not reproduce the paper's 0.74, and 50 start/goal pairs give wide CIs.
 
 ## Next steps
 
-1. **Meta-World as a second embodiment.** This gives the repo its name.
+1. **A second seed for the joint models (plan step P3-4),** if their results fall within each other's CIs and the budget allows.
 2. **LoRA on the backbone.** Feasibility run 2 measured 3.39 GB peak GPU memory and 0.544 s/step at batch 16 on a T4 ([results/feasibility_run2.md](results/feasibility_run2.md)), so it fits the hardware.
 3. **World-model action selection.** Sample N action chunks from the flow head and score them with a learned world model, DINO-WM-style. This links the two projects.
 

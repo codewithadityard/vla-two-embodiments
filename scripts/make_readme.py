@@ -8,11 +8,14 @@ import re
 from pathlib import Path
 
 from minivla.stats import wilson
-from scripts.make_results_table import load_rows
+from scripts.make_results_table import EVAL_DIR, load_rows, read_rows
 
 README = Path("README.md")
 TABLE = Path("results/ablation_table.md")
 P2 = Path("results/p2_r3.md")
+M_REPORT = Path("results/runs/M_s0.md")
+JOINT = ["J_shared_s0", "J_sep_s0"]
+DESIGN = {"J_shared_s0": "shared padded head + embodiment token", "J_sep_s0": "separate heads"}
 
 
 def section(text, title):
@@ -23,11 +26,15 @@ def section(text, title):
     return m.group(1).strip()
 
 
-def pooled(rows, configs):
-    sel = [r for r in rows if r["run"][0] in configs]
-    k, n = sum(r["success"] for r in sel), len(sel)
+def stat(rows):
+    """-> (successes, episodes, rate %, Wilson 95 % CI low %, high %)."""
+    k, n = sum(r["success"] for r in rows), len(rows)
     lo, hi = wilson(k, n)
     return k, n, 100 * k / n, 100 * lo, 100 * hi
+
+
+def pooled(rows, configs):
+    return stat([r for r in rows if r["run"][0] in configs])
 
 
 def fmt(p):
@@ -54,6 +61,89 @@ def p2_block():
     return section(P2.read_text(), "Results")
 
 
+def overlap(a, b):
+    return a[3] <= b[4] and b[3] <= a[4]
+
+
+def stat_table(named, label="Model"):
+    """named: {name: rows} -> markdown table of successes, rate and Wilson CI."""
+    L = [f"| {label} | Successes | Rate (%) | Wilson 95 % CI (%) |", "|---|---|---|---|"]
+    for name, rows in named.items():
+        k, n, rate, lo, hi = stat(rows)
+        L.append(f"| {name} | {k}/{n} | {rate:.1f} | {lo:.1f}–{hi:.1f} |")
+    return L
+
+
+def per_task_table(named, key=lambda t: t):
+    """named: {column: rows} -> successes per task and column (tasks sorted by key)."""
+    tasks = {r["env_task"]: r["instruction"] for rows in named.values() for r in rows}
+    L = ["| Task | " + " | ".join(named) + " |", "|---|" + "---|" * len(named)]
+    for t in sorted(tasks, key=key):
+        cells = [f"{sum(r['success'] for r in rows if r['env_task'] == t)}/{sum(r['env_task'] == t for r in rows)}"
+                 for rows in named.values()]
+        L.append(f"| {t}: {tasks[t]} | " + " | ".join(cells) + " |")
+    return L
+
+
+def compare(name, j, ref_name, ref):
+    """One generated sentence: difference in points and whether the Wilson CIs overlap (Project 1's reading)."""
+    d = j[2] - ref[2]
+    if overlap(j, ref):
+        verdict = "the CIs overlap: no resolvable difference"
+    else:
+        verdict = f"the CIs do not overlap: {name} is resolvably {'higher' if d > 0 else 'lower'}"
+    return f"{name} vs. {ref_name}: {d:+.1f} points; {verdict}."
+
+
+def mw_baseline_block(eval_dir=EVAL_DIR, report=M_REPORT):
+    m = read_rows(eval_dir / "M_s0.csv")
+    return "\n".join([
+        f"**M_s0 (MT10 only, config A's recipe), final checkpoint: {fmt(stat(m))}.** Report with all checks: "
+        f"[{report}]({report}).", "",
+        section(report.read_text(), "Baseline gate (rule in docs/p3_metaworld_plan.md, written before P3-1)")])
+
+
+def joint_files(eval_dir, name):
+    return eval_dir / f"{name}_mt10.csv", eval_dir / f"{name}_libero.csv"
+
+
+def joint_block(eval_dir=EVAL_DIR):
+    """Filled once both joint runs have complete evals (train_eval_joint copies its CSVs to results/eval/ only then)."""
+    if not all(f.exists() for name in JOINT for f in joint_files(eval_dir, name)):
+        return ("_Joint runs J_shared_s0 and J_sep_s0 (`vla-p3-3-joint`) have not finished. This block is filled by "
+                "`python -m scripts.make_readme` from `results/eval/J_*_s0_mt10.csv` and `results/eval/J_*_s0_libero.csv`, "
+                "which the run writes only when its eval is complete._")
+    mt = {"M_s0": read_rows(eval_dir / "M_s0.csv")}
+    mt.update({n: read_rows(joint_files(eval_dir, n)[0]) for n in JOINT})
+    a = load_rows(eval_dir)
+    lib = {"A_s0": [r for r in a if r["run"] == "A_s0"], "A_s1": [r for r in a if r["run"] == "A_s1"]}
+    lib["A (A_s0 + A_s1)"] = lib["A_s0"] + lib["A_s1"]
+    lib.update({n: read_rows(joint_files(eval_dir, n)[1]) for n in JOINT})
+    s_mt = {k: stat(v) for k, v in mt.items()}
+    s_lib = {k: stat(v) for k, v in lib.items()}
+    L = ["Meta-World MT10 (final checkpoints):", ""] + stat_table(mt)
+    L += ["", "LIBERO-Goal (final checkpoints; A from Project 1, same eval protocol and episodes):", ""]
+    L += stat_table(lib)
+    L += ["", "Comparisons fixed in the plan before any eval, read as in Project 1 (a difference counts only if the "
+          "Wilson 95 % CIs do not overlap):", ""]
+    for n in JOINT:
+        L.append(f"- **{n} ({DESIGN[n]})**")
+        L.append(f"  - MT10, transfer or interference: {compare(n, s_mt[n], 'M_s0', s_mt['M_s0'])}")
+        L.append(f"  - LIBERO, transfer or interference: {compare(n, s_lib[n], 'A (two seeds pooled)', s_lib['A (A_s0 + A_s1)'])}")
+    L.append(f"- **Head design**: MT10: {compare(JOINT[0], s_mt[JOINT[0]], JOINT[1], s_mt[JOINT[1]])} "
+             f"LIBERO: {compare(JOINT[0], s_lib[JOINT[0]], JOINT[1], s_lib[JOINT[1]])}")
+    L.append(f"- Seed spread for scale: A_s0 vs. A_s1 differ by {s_lib['A_s0'][2] - s_lib['A_s1'][2]:+.1f} points. "
+             "The joint models have one seed each.")
+    L += ["", "Per task, MT10:", ""] + per_task_table(mt)
+    L += ["", "Per task, LIBERO-Goal (A: two seeds pooled):", ""]
+    L += per_task_table({"A": lib["A (A_s0 + A_s1)"], **{n: lib[n] for n in JOINT}}, key=int)
+    reports = [Path(f"results/runs/{n}.md") for n in JOINT]
+    if all(r.exists() for r in reports):
+        L += ["", "Run reports (checks, training time, memory, LIBERO asset download): "
+              + ", ".join(f"[{r}]({r})" for r in reports) + "."]
+    return "\n".join(L)
+
+
 def main():
     rows = load_rows()
     t = TABLE.read_text()
@@ -63,6 +153,8 @@ def main():
         "per_model": section(t, "Per model"),
         "per_task": section(t, "Per task (successes per config, seeds pooled)").split("\n\nResolution")[0],
         "p2": p2_block(),
+        "mw_baseline": mw_baseline_block(),
+        "joint": joint_block(),
     }
     text = README.read_text()
     for name, body in blocks.items():

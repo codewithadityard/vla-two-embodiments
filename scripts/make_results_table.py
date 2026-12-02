@@ -13,12 +13,14 @@ OUT = Path("results/ablation_table.md")
 CONFIGS = {"A": "language + flow matching", "B": "no language + flow matching", "C": "language + L1 regression"}
 
 
-def load_rows():
-    rows = []
-    for path in sorted(EVAL_DIR.glob("*.csv")):
-        with open(path) as f:
-            rows += [dict(r, success=int(r["success"])) for r in csv.DictReader(f)]
-    return rows
+def read_rows(path):
+    with open(path) as f:
+        return [dict(r, success=int(r["success"])) for r in csv.DictReader(f)]
+
+
+def load_rows(eval_dir=EVAL_DIR):
+    """Project 1's LIBERO episodes only (runs A_*, B_*, C_*); results/eval/ also holds the Meta-World runs (M_*, J_*)."""
+    return [r for path in sorted(eval_dir.glob("*.csv")) for r in read_rows(path) if r["run"].split("_")[0] in CONFIGS]
 
 
 def rate(rows):
