@@ -91,7 +91,7 @@ Full table: [results/ablation_table.md](results/ablation_table.md). Per-episode 
 
 ## Rollouts
 
-Picked by a fixed rule written down in the plan before the evals: the first success and the first failure of A_s0 in episode order, and B_s0 at the same start state as A_s0's first success.
+Picked by a fixed rule written down in the plan before the evals: the first success and the first failure of A_s0 in its first eval (episodes 0–4), in episode order, and B_s0 at the same start state as A_s0's first success.
 
 | A_s0, task 0 ep 0: success | A_s0, task 1 ep 3: failure | B_s0 (no language), task 0 ep 0: failure |
 |---|---|---|
@@ -172,6 +172,14 @@ All heavy work runs on Kaggle through `notebooks/runner.ipynb`. The runner clone
 | Checks before training | `python -m scripts.m34_checks`, `python -m scripts.flow_toy` (CPU) |
 | Train + evaluate two models at once | `python -m scripts.run_pair configs/runs/A_s1.yaml configs/runs/B_s0.yaml` |
 | Extra episodes for an existing checkpoint | `python -m scripts.eval_topup` |
+| Meta-World: dataset report (CPU, no install step) | `python -m scripts.data_report_mw` |
+| Meta-World: simulator checks, MT10 split and stats (GPU) | `python -m scripts.p3_0b_probe` |
+| Meta-World: cache inputs (CPU): MT10 rows, low-dim table, offline backbone | `python -m scripts.p3_1_data` |
+| Meta-World: feature cache (T4 x2) | `python -m scripts.p3_1_cache` |
+| Meta-World: M_s0 train + MT10 eval + gate | `python -m scripts.train_eval_mw configs/runs/M_s0.yaml` |
+| Joint models: train both at once, then evaluate each on MT10 and LIBERO-Goal (T4 x2) | `python -m scripts.run_pair --module scripts.train_eval_joint configs/runs/J_shared_s0.yaml configs/runs/J_sep_s0.yaml` |
+
+The Meta-World GPU steps download nothing: their inputs are earlier runs' outputs, attached with `--kernel-source` / `--dataset` in `scripts/kaggle_run.py`. The cache build takes the cache-inputs output; M_s0 takes the cache-inputs and cache outputs; the joint run takes those two plus the LIBERO cache and the LIBERO-Goal low-dim table. The rows in [docs/gpu_ledger.md](docs/gpu_ledger.md) name the exact inputs of each run.
 
 These two run on the laptop:
 - `python -m scripts.make_results_table` builds the results table.

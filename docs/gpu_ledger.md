@@ -20,22 +20,15 @@ One row per Kaggle run (CPU runs too, for the record; they use no GPU quota). Mi
 | 2026-11-26 22:06 | `vla-m34` v2 (`106f576`) | M3+M4 rerun: crashed after the unit tests (old thresholds: 2 FAIL) on `from tests.test_expert import` (an installed `tests` package hides the repo's); fixed by loading the file by path | T4 x2 | 2.5 | summary via CLI |
 | 2026-11-26 22:38 | `vla-m34` v3 (`7d3e47d`) | M3+M4 rerun 2: 7/10 PASS; real-data overfits FAIL (C 0.0313, A 0.3694), worker A smoke eval crashed (EGL device id 1 with CUDA_VISIBLE_DEVICES=1) | T4 x2 | 29.8 | `results/m34_checks.md` |
 | 2026-11-26 22:57 | `vla-toy` v1 (`a310994`) | Flow toy test (bimodal 2-D): 3/3 PASS (45.7 % / 52.8 %, middle 1.5 %); plot not returned (gitignored) | CPU (no GPU quota) | 2.8 | `results/flow_toy.md` |
-
 | 2026-11-26 23:02 | `vla-toy` v2 (`b5c5114`) | Flow toy test rerun to return the plot: 3/3 PASS (45.5 % / 52.9 %, middle 1.6 %; same training loss as v1, samples differ by 0.1-0.2 points, likely CPU numerics on a different Kaggle machine) | CPU (no GPU quota) | 3.0 | `results/flow_toy.md`, `results/flow_toy.png` |
-
 | 2026-11-26 23:39 | `vla-m34` v4 (`b5c5114`) | M3+M4 run (c): 13/13 PASS (overfit C 0.0008, A 0.0122; both smoke evals ran); rule S this run 18,831, approved S = 19,047 used | T4 x2 | 29.8 | `results/m34_checks.md` |
 | 2026-11-27 01:45 | `vla-pair-s0` v1 (`d79bdeb`) | M5: A_s0 (GPU 0) + C_s0 (GPU 1) at once, S = 19,047: all checks PASS; A_s0 40/50, C_s0 41/50; cache warming 16.7 min (both runs reading at once) | T4 x2 | 124.0 | `results/runs/A_s0.md`, `results/runs/C_s0.md`, `results/eval/` |
 | 2026-11-27 13:57 | `vla-p2-r0` v1 (`0a9fbb7`) | P2-R0: disk full while downloading wall_single.zip (uv cache held a second copy of the torch wheels); an import failed after wandb (error not printed); fixed | CPU (no GPU quota) | ~5 (crashed, no summary) | log only |
-
 | 2026-11-27 14:11 | `vla-p2-r0` v2 (`d3f8614`) | P2-R0: wall_single.zip expands to > 20 GB (filled /kaggle/working); wandb 0.13.1 failed with the newest sentry-sdk; fixed (extract to /tmp, environment.yaml pins as constraints) | CPU (no GPU quota) | ~10 (crashed, no summary) | log only |
-
 | 2026-11-27 14:23 | `vla-p2-r0` v3 (`b877a1a`) | P2-R0: plan.py needs mujoco_py (env/__init__ imports PointMaze); checkpoint zip holds macOS `._` files; report not written; fixed (MuJoCo 2.1 + mujoco-py per README, junk filter, report always written) | CPU (no GPU quota) | 10.0 | summary via CLI |
-
 | 2026-11-27 14:40 | `vla-topup-s0` v1 (`9ddb884`) | Top-up eval, start states 5-9, final checkpoints: all checks PASS; A_s0 42/50, C_s0 34/50 (totals now 82/100, 75/100) | T4 x2 | 67.0 | `results/runs/*_ep5-9.md`, `results/eval/` |
 | 2026-11-27 14:40 | `vla-p2-r0` v4 (`f498d85`) | P2-R0: 8/10 PASS (venv, mujoco_py, all imports, downloads, checkpoint + its hydra.yaml); dataset listing showed only HF lock files and the compose override clashed with train.yaml's launcher keys (inspection bugs, fixed) | CPU (no GPU quota) | 13.7 | `results/p2_r0.md` |
-
 | 2026-11-27 14:57 | `vla-p2-r0` v5 (`a563fe8`) | P2-R0: 10/10 PASS (venv + mujoco-py, imports, data 1920 x 50, checkpoint epoch 65 + hydra.yaml, config diff, success criterion) | CPU (no GPU quota) | 14.0 | `results/p2_r0.md` |
-
 | 2026-11-27 15:23 | `vla-p2-r1` v1 (`13ad13e`) | P2-R1: probes and planning failed at config composition (hydra-submitit-launcher plugin missing from the package list; fixed). Data check: pixels are float32 0-255 but not integer-valued | T4 x2 | 11.2 | summary via CLI |
 | 2026-11-27 15:36 | `vla-p2-r1` v2 (`eaedcb6`) | P2-R1: probes and planning failed building the DINOv2 encoder (torch.hub fetched today's dinov2 main, which needs Python >= 3.10); fixed by pinning the hub cache to dinov2 `e1277af` | T4 x2 | 10.3 | summary via CLI |
 | 2026-11-27 16:04 | `vla-p2-r1` v3 (`fdc55a8`) | P2-R1: 1/4 checks PASS. Decoder-on training probe and official planning ran out of T4 memory (16 GB) in the VQ-VAE decoder; decoder-off probe: 8.39 s/step, 554 steps/epoch = 77.5 min/epoch. Stopped for decisions | T4 x2 | 26.3 | `results/p2_r1.md` |
