@@ -180,6 +180,13 @@ def chunk_indices(frames, chunk: int):
     return np.minimum(idx, last[:, None]), pad
 
 
+def future_index(frames, k: int):
+    """Experiment W: for every frame t, the global index of frame min(t + k, last frame of t's episode), and
+    clamped = True where t + k is past the episode's end. Same rule as chunk_indices (never crosses an episode)."""
+    idx, pad = chunk_indices(frames, k + 1)
+    return idx[:, k], pad[:, k]
+
+
 def normalize(x, stats):
     """(x - mean) / std with the train-split stats (std floored at 1e-6)."""
     return (x - np.asarray(stats["mean"], np.float32)) / np.maximum(np.asarray(stats["std"], np.float32), 1e-6)

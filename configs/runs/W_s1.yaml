@@ -1,0 +1,3 @@
+inherit: ../W_flow_world.yaml
+name: W_s1
+seed: 1

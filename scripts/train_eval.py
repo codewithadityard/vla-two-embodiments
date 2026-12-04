@@ -5,13 +5,17 @@ evaluate that final checkpoint closed-loop on LIBERO-Goal. No checkpoint is ever
 
 Needs the attached datasets libero-goal-smolvlm2-cache and libero-goal-lowdim.
 Writes results/eval/<name>.csv and results/runs/<name>.md; checkpoint + GIFs go to outputs/<name>/.
+Experiment W (cfg["world"]): also the world-head sanity check (docs/world_loss_plan.md, f) in the run report, and
+results/runs/<name>_metrics.csv + <name>_curves.png.
 Exits 1 if any check fails.
 """
 import gc
+import shutil
 import sys
 import time
 from pathlib import Path
 
+import numpy as np
 import torch
 
 from minivla.backbone import Backbone
@@ -42,6 +46,7 @@ def main(run_path):
     check("final val L1 < mean-chunk baseline", hist[-1][2] < baseline, f"{hist[-1][2]:.4f} vs {baseline:.4f}")
     torch.save({"expert": expert.state_dict(), "stats": stats, "cfg": cfg, "cache_meta": d.meta, "step": steps},
                out / "final.pt")
+    world_lines = world_report(cfg, expert, d, val_rows, out, name) if "world" in cfg else []
     n_prefix, n_text, cache_info = d.n_prefix, d.n_text, d.describe()
     del d
     gc.collect()
@@ -67,12 +72,72 @@ def main(run_path):
     L += [f"| {n} | {'PASS' if ok else '**FAIL**'} | {dt} |" for n, ok, dt in checks]
     L += ["", "## Validation L1 during training", "", "| Step | Val L1 |", "|---|---|"]
     L += [f"| {r[0]} | {r[2]:.4f} |" for r in hist if r[2] != ""]
+    L += world_lines
     L += ["", "## Closed-loop eval (final checkpoint)", ""] + summary_lines(rows)
     Path("results/runs").mkdir(parents=True, exist_ok=True)
     Path(f"results/runs/{name}.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
     failed = [n for n, ok, _ in checks if not ok]
     sys.exit(1 if failed else 0)
+
+
+def world_report(cfg, expert, d, val_rows, out, name):
+    """Experiment W: world MSE vs "nothing moves" on the fixed val rows at the final checkpoint (all rows and rows
+    whose t + K is inside the episode), val world MSE during training; copies metrics.csv and plots the curves."""
+    from minivla.world import val_world
+    world, static = val_world(expert, d, val_rows, cfg["split"]["split_seed"], cfg["flow"]["beta_a"],
+                              cfg["flow"]["beta_b"])
+    inside = ~d.clamped[val_rows]
+    k = cfg["world"]["horizon"]
+    L = ["", f"## World head (experiment W): prediction of frame t+{k} vs \"nothing moves\" (final checkpoint)", "",
+         f"Fixed val rows; lambda = {cfg['world']['lambda']}. Ratio < 1: the head beats using the current frame's "
+         "pooled tokens as the prediction. Reported as is (not a check).", "",
+         "| Val rows | n | World MSE | Nothing-moves MSE | Ratio |", "|---|---|---|---|---|"]
+    for label, keep in [("all", np.ones_like(inside)), (f"t+{k} inside the episode", inside),
+                        (f"t+{k} clamped to the episode end", ~inside)]:
+        wm, sm = world[keep].mean(), static[keep].mean()
+        L.append(f"| {label} | {keep.sum()} | {wm:.4f} | {sm:.4f} | {wm / sm:.4f} |")
+    Path("results/runs").mkdir(parents=True, exist_ok=True)
+    shutil.copy(out / "metrics.csv", f"results/runs/{name}_metrics.csv")
+    plot_curves(f"results/runs/{name}_metrics.csv", f"results/runs/{name}_curves.png", name, static.mean())
+    L += ["", f"Curves: `results/runs/{name}_curves.png` (data: `results/runs/{name}_metrics.csv`)."]
+    return L
+
+
+def plot_curves(metrics_csv, png, name, static_mse):
+    """2 x 2 small multiples, one series each (different scales, so no shared axis): train flow loss, train world
+    MSE, val L1, val world MSE with the "nothing moves" level as a labelled reference line."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    m = pd.read_csv(metrics_csv)
+    val = m.dropna(subset=["val_l1"])
+    blue, ink, ink2, grid = "#257de0", "#191919", "#666666", "#e6e6e6"
+    fig, axes = plt.subplots(2, 2, figsize=(10, 6.5), sharex=True)
+    panels = [(m, "flow_loss", "Train flow loss (mean per 250 steps)"),
+              (m, "world_mse", "Train world MSE (mean per 250 steps)"),
+              (val, "val_l1", "Val L1, actions (normalised)"), (val, "val_world_mse", "Val world MSE")]
+    for ax, (df, col, title) in zip(axes.flat, panels):
+        ax.plot(df["step"], df[col], color=blue, lw=2, marker="o" if df is val else None, ms=4)
+        ax.set_title(title, color=ink, fontsize=11, loc="left")
+        ax.grid(axis="y", color=grid, lw=0.8)
+        ax.set_axisbelow(True)
+        for side in ["top", "right"]:
+            ax.spines[side].set_visible(False)
+        ax.tick_params(colors=ink2, labelsize=9)
+        for side in ["left", "bottom"]:
+            ax.spines[side].set_color(ink2)
+    ax = axes[1, 1]
+    ax.axhline(static_mse, color=ink2, lw=1.5, ls="--")
+    ax.annotate(f'"nothing moves" {static_mse:.3f}', (val["step"].iloc[0], static_mse), xytext=(0, 4),
+                textcoords="offset points", color=ink2, fontsize=9, va="bottom")
+    for ax in axes[1]:
+        ax.set_xlabel("step", color=ink2)
+    fig.suptitle(f"{name}: training curves", color=ink, fontsize=12, x=0.01, ha="left")
+    fig.tight_layout()
+    fig.savefig(png, dpi=110)
+    plt.close(fig)
 
 
 if __name__ == "__main__":

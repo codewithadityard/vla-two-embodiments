@@ -130,6 +130,13 @@ def make_expert_and_head(cfg, n_feat_tokens, feat_dim):
     m, flow = cfg["model"], cfg["head"] == "flow"
     size = dict(chunk=m["chunk"], d=m["d_model"], layers=m["layers"], heads=m["heads"], ffn=m["ffn"],
                 dropout=m["dropout"], flow=flow)
+    if "world" in cfg:  # experiment W (branch exp/world-loss): A + world-model loss
+        from minivla.world import WorldExpert, WorldFlowHead, n_targets
+        w, f = cfg["world"], cfg["flow"]
+        if not flow or w["queries"] != n_targets(w["pool"]):
+            raise ValueError("world loss needs the flow head and one query per pooled target token")
+        expert = WorldExpert(feat_dim, n_feat_tokens, n_world=w["queries"], target_dim=feat_dim, **size)
+        return expert, WorldFlowHead(w["lambda"], f["steps"], f["beta_a"], f["beta_b"])
     if "joint" in cfg:  # P3-3: two robots, one expert
         j = cfg["joint"]
         expert = JointExpert(feat_dim, n_feat_tokens, j["design"], j["state_dims"], j["act_dims"], **size)
@@ -197,6 +204,7 @@ def proc_status_gb(key):
 
 def train(cfg, d, train_rows, val_rows, steps, log_path, seed, log_every=250, max_minutes=None, on_log=None):
     """Train for exactly `steps` steps. Returns (expert, head, history rows).
+    Experiment W (cfg["world"]): rows also hold the mean flow loss, world MSE and the val world MSE (prediction).
     sec_per_step excludes the time spent in validation. max_minutes: stop with an error if training takes longer
     (protects the GPU quota); on_log(step) is called at every log row (e.g. to sample memory)."""
     tr = cfg["train"]
@@ -209,15 +217,21 @@ def train(cfg, d, train_rows, val_rows, steps, log_path, seed, log_every=250, ma
         opt, lambda s: lr_factor(s, tr["warmup"], steps, tr["lr"], tr["final_lr"]))
     scaler = torch.amp.GradScaler("cuda")
     rng = np.random.default_rng(seed)
-    history, running, t0, val_sec = [], [], time.time(), 0.0
+    world = "world" in cfg
+    get_batch = getattr(d, "train_batch", d.batch)  # WorldData.train_batch adds the world targets
+    history, running, parts, t0, val_sec = [], [], [], time.time(), 0.0
     Path(log_path).parent.mkdir(parents=True, exist_ok=True)
     with open(log_path, "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["step", "train_loss", "val_l1", "lr", "sec_per_step"])
+        w.writerow(["step", "train_loss", "val_l1", "lr", "sec_per_step"] +
+                   (["flow_loss", "world_mse", "val_world_mse"] if world else []))
         for step in range(1, steps + 1):
-            batch = d.batch(d.sample(rng, train_rows, tr["batch"]))  # joint data: half of each batch per robot
+            batch = get_batch(d.sample(rng, train_rows, tr["batch"]))  # joint data: half of each batch per robot
             with torch.autocast("cuda", dtype=torch.float16):
                 loss = head.loss(expert, *batch)
+            if world:  # (total, flow loss, world MSE)
+                loss, flow_loss, world_mse = loss
+                parts.append((flow_loss.item(), world_mse.item()))
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
@@ -230,10 +244,17 @@ def train(cfg, d, train_rows, val_rows, steps, log_path, seed, log_every=250, ma
                 raise RuntimeError(f"training over {max_minutes} min at step {step}: stopped to protect the quota")
             if step % log_every == 0 or step == steps:
                 tv = time.time()
-                v = val_l1(expert, head, d, val_rows, cfg["split"]["split_seed"]) \
-                    if step % tr["val_every"] == 0 or step == steps else ""
+                val_now = step % tr["val_every"] == 0 or step == steps
+                v = val_l1(expert, head, d, val_rows, cfg["split"]["split_seed"]) if val_now else ""
+                if world:
+                    from minivla.world import val_world
+                    vw = float(val_world(expert, d, val_rows, cfg["split"]["split_seed"], cfg["flow"]["beta_a"],
+                                         cfg["flow"]["beta_b"])[0].mean()) if val_now else ""
                 val_sec += time.time() - tv
                 row = [step, float(np.mean(running)), v, sched.get_last_lr()[0], (time.time() - t0 - val_sec) / step]
+                if world:
+                    row += [*np.mean(parts, axis=0).tolist(), vw]
+                    parts = []
                 if on_log is not None:
                     on_log(step)
                 w.writerow(row)
@@ -277,7 +298,12 @@ def prepare(cfg, device="cuda", warm=True):
     ep_task = data.episode_tasks(frames)
     train_eps, val_eps = data.split_episodes(ep_task, cfg["split"]["split_seed"], cfg["split"]["val_fraction"])
     stats = data.train_stats(frames, train_eps)
-    d = CachedData(cache_dir, frames, stats, cfg["use_language"], cfg["model"]["chunk"], device, warm=warm)
+    args = (cache_dir, frames, stats, cfg["use_language"], cfg["model"]["chunk"], device)
+    if "world" in cfg:  # experiment W: same cache and inputs + world targets
+        from minivla.world import WorldData
+        d = WorldData(*args, horizon=cfg["world"]["horizon"], pool=cfg["world"]["pool"], warm=warm)
+    else:
+        d = CachedData(*args, warm=warm)
     check_cache_meta(d.meta, cfg)
     train_rows = np.flatnonzero(np.isin(frames["episode_index"], train_eps))
     val_all = np.flatnonzero(np.isin(frames["episode_index"], val_eps))

@@ -62,3 +62,10 @@ Deviations from papers or plans. One entry per deviation.
   - Caches are found by the dataset revision in their meta.json (two caches are attached), not "the first prefix.npy". Same result for single-cache runs.
   - Training cap 240 min (2 x M's 120). Final checkpoint saved before any eval. Eval is resumable: an earlier session's output attached -> training skipped, episodes already in its CSVs kept (same seeds). No new episode starts after 11.0 h (Kaggle's 12-h limit); the run then exits 3 with everything saved.
   - Preflight before training: offline backbone load, one reset + step in LIBERO and in MetaworldEnv (LIBERO eval has not run with HF_HUB_OFFLINE=1 before).
+
+## Experiment W: auxiliary world-model loss (branch `exp/world-loss`, plan approved 2026-12-04, docs/world_loss_plan.md)
+- Not merged into `main` until the user says so. `scripts/kaggle_run.py` also accepts commits on `origin/exp/world-loss` (Kaggle clones the public repo, all branches).
+- Change at approval: the world head is conditioned on the clean action chunk (extra memory tokens, training only); action queries are blocked from them with `memory_mask` and from the world queries with the self-attention mask, so actions at eval are computed by A's code.
+- W_s{seed} and A_s{seed} share the initial weights of A's parameters and the data order, but not the flow noise / t / dropout draws (the extra parameters and tokens consume random numbers): W vs A is not a paired comparison.
+- Targets: 41.1 % of frames have t+50 past the episode end; their target is the last frame (clamped, as specified). The sanity check is reported for all, unclamped and clamped val rows.
+- `ActionExpert.forward` was split into `memory()` and `queries()` (same operations, same order) so W can reuse them; tests check A's outputs are bit-identical.
