@@ -3,7 +3,7 @@
   python -m scripts.make_world_loss_report
 
 Reads results/eval/{A,W}_*.csv (A_s0 = start states 0-4 + top-up 5-9), results/runs/{A,W}_s*.md,
-results/world_probe/W_s*.md and the `vla-world` rows of docs/gpu_ledger.md. The reading rule was fixed before any
+results/world_probe/W_s*.md and the `vla-world*` and `vla-w-pair` rows of docs/gpu_ledger.md. The reading rule was fixed before any
 run (docs/world_loss_plan.md, e): a difference counts only if the two Wilson 95 % CIs do not overlap.
 """
 import re
@@ -87,7 +87,7 @@ def main():
 
     L += ["", "## GPU minutes (from docs/gpu_ledger.md)", "", "| Session | Minutes |", "|---|---|"]
     for line in Path("docs/gpu_ledger.md").read_text().splitlines():
-        if "`vla-world" in line:
+        if "`vla-world" in line or "`vla-w-pair" in line:
             cells = [c.strip() for c in line.strip("|").split("|")]
             L.append(f"| {cells[1]} ({cells[3]}) | {cells[4]} |")
     OUT.write_text("\n".join(L) + "\n")
