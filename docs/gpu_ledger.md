@@ -71,3 +71,11 @@ One row per Kaggle run (CPU runs too, for the record; they use no GPU quota). Mi
 | 2026-12-04 23:02 | `vla-w-pair` v1 (`60ee371`, branch `exp/world-loss`) | Experiment W pair: W_s0 + W_s1 at once, S = 19,047, then eval (10 tasks x 10 episodes, final checkpoints): all checks PASS (4/4 each). Training 79.4 / 79.8 min (0.2331 / 0.2339 s/step); val L1 0.4200 / 0.4254; world/nothing-moves MSE ratio 0.4044 / 0.4052 (all val rows); LIBERO-Goal W_s0 80/100, W_s1 80/100 (A pooled 158/200); eval 118.1 / 113.7 min | T4 x2 | 202.1 | `results/runs/W_s{0,1}.md`, `results/eval/W_s{0,1}.csv`, `results/world_loss.md` |
 
 **This week: 1377.4 min (23.0 h)** from the GPU rows above (notebook-measured minutes; Kaggle's own quota line not read since 2026-11-28: "00:13 / 30 hrs").
+
+## Week of 2026-12-05 (quota 30 h, resets Sat 2026-12-12 00:00 UTC = 05:30 IST)
+
+| Date (UTC) | Notebook / version | Purpose | Accelerator | Minutes | Results |
+|---|---|---|---|---|---|
+| 2026-12-05 06:43 | `vla-wms-cpu-tests` v1 (`b9a8afa`, branch `exp/wm-select`) | Experiment WS torch tests (N = 1 identity, normalisation, scoring/shared query, random pick, goal features) + full suite: 76 passed, 7 skipped (5 as before + 2 laptop-data tests), exit 0 | CPU (no GPU quota) | 5.3 | summary via CLI |
+
+**This week: 0.0 GPU min** from the GPU rows above.
