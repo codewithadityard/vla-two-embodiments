@@ -1,0 +1,7 @@
+# Experiment W (branch exp/world-loss, docs/world_loss_plan.md): config A + auxiliary world-model loss.
+inherit: A_flow_lang.yaml
+world:
+  horizon: 50     # K: target frame min(t + 50, episode end) = the frame seen at replanning
+  pool: 2         # 2x2 mean over the 8x8 token grid -> 16 tokens per camera
+  queries: 32     # one world query per pooled target token (2 cameras x 16)
+  lambda: 1.0     # fixed before training (plan, section c); never tuned on eval results

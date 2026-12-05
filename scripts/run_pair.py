@@ -90,7 +90,7 @@ def main():
     if a.module == "scripts.train_eval_joint":
         fetch_libero_assets()
         mode = warm_joint_caches(load_config(a.configs[0]))
-    elif a.module == "scripts.train_eval":
+    elif a.module in ("scripts.train_eval", "scripts.world_probe"):  # world_probe: experiment W
         cache_dir = Path(find_input("prefix.npy")).parent
         t = time.time()
         warm_page_cache([cache_dir / "prefix.npy", cache_dir / "text.npy"])

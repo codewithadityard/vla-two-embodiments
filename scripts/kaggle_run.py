@@ -17,6 +17,7 @@ from scripts.build_runner_notebook import config_cell, make_notebook
 
 OWNER = "adityard"
 KAGGLE = str(Path(sys.executable).parent / "kaggle")
+REMOTE = "origin/"  # Kaggle clones the public repo (all branches): a commit on any pushed branch can run
 WORK = Path("/tmp/claude-1000/kaggle_runs")  # kernel folders and downloaded summaries (outside the repo)
 
 
@@ -31,8 +32,8 @@ def head_commit():
 def push(a):
     commit = a.commit or head_commit()
     pushed = subprocess.run(["git", "branch", "-r", "--contains", commit], capture_output=True, text=True).stdout
-    if "origin/main" not in pushed:
-        sys.exit(f"commit {commit[:12]} is not on origin/main yet: push first")
+    if not any(b.strip().startswith(REMOTE) for b in pushed.splitlines()):
+        sys.exit(f"commit {commit[:12]} is not on any pushed branch ({REMOTE}*) yet: push first")
     folder = WORK / a.tag
     folder.mkdir(parents=True, exist_ok=True)
     run = {"commit": commit, "module": a.module, "args": shlex.split(a.args), "install": not a.no_install,

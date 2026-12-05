@@ -41,15 +41,24 @@ class ActionExpert(nn.Module):
     def forward(self, feats, feat_mask, state, x_t=None, t=None):
         """feats [B, T, F], feat_mask [B, T] (True = real token), state [B, S]; flow: x_t [B, chunk, A], t [B].
         Returns [B, chunk, A] (actions for regression, velocity for flow)."""
+        memory, memory_pad = self.memory(feats, feat_mask, state)
+        q = self.queries(feats.shape[0], x_t, t)
+        h = self.decoder(q, memory, tgt_mask=self.causal, tgt_is_causal=True, memory_key_padding_mask=memory_pad)
+        return self.out(h)
+
+    def memory(self, feats, feat_mask, state):
+        """-> memory [B, T + 1, d] (backbone tokens + state token) and its padding mask [B, T + 1] (True = padding)."""
         b = feats.shape[0]
         memory = torch.cat([self.feat_in(feats), self.state_in(state)[:, None]], dim=1) + self.mem_pos
-        memory_pad = ~torch.cat([feat_mask, feat_mask.new_ones(b, 1)], dim=1)
+        return memory, ~torch.cat([feat_mask, feat_mask.new_ones(b, 1)], dim=1)
+
+    def queries(self, b, x_t=None, t=None):
+        """-> the 50 action queries [B, chunk, d] (flow: with x_t and t added)."""
         q = self.query_pos.expand(b, -1, -1)
         if self.flow:
             time = sinusoidal(t, self.d).to(q.dtype)[:, None].expand(-1, self.chunk, -1)
             q = q + self.time_mlp(torch.cat([self.act_in(x_t), time], dim=-1))
-        h = self.decoder(q, memory, tgt_mask=self.causal, tgt_is_causal=True, memory_key_padding_mask=memory_pad)
-        return self.out(h)
+        return q
 
 
 class JointExpert(ActionExpert):

@@ -43,6 +43,14 @@ def test_meta_world_blocks_match_results():
     assert block("joint") == joint_block()
 
 
+def test_world_block_matches_results():
+    """Experiment W block equals what results/world_loss.md gives; the parser found A and W and both seeds."""
+    from scripts.make_readme import world_block, world_numbers
+    assert block("world") == world_block()
+    rates = world_numbers()[0]  # the ratios average both seeds; an empty parse raises ZeroDivisionError
+    assert set(rates) == {"A", "W"} and all(len(v) == 3 for v in rates.values())
+
+
 def test_project1_rows_exclude_meta_world_runs():
     assert {r["run"].split("_")[0] for r in load_rows()} == {"A", "B", "C"}
 
