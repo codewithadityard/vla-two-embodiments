@@ -64,7 +64,7 @@ Deviations from papers or plans. One entry per deviation.
   - Preflight before training: offline backbone load, one reset + step in LIBERO and in MetaworldEnv (LIBERO eval has not run with HF_HUB_OFFLINE=1 before).
 
 ## Experiment W: auxiliary world-model loss (branch `exp/world-loss`, plan approved 2026-12-04, docs/world_loss_plan.md)
-- Not merged into `main` until the user says so. `scripts/kaggle_run.py` also accepts commits on `origin/exp/world-loss` (Kaggle clones the public repo, all branches).
+- Not merged into `main` until the user says so. `scripts/kaggle_run.py` also accepts commits on `origin/exp/world-loss` (Kaggle clones the public repo, all branches). Merged on 2026-12-05; from then on `scripts/kaggle_run.py` accepts a commit on any pushed branch (`origin/*`), so the next experiment can run from its own branch (user decision, 2026-12-05).
 - Change at approval: the world head is conditioned on the clean action chunk (extra memory tokens, training only); action queries are blocked from them with `memory_mask` and from the world queries with the self-attention mask, so actions at eval are computed by A's code.
 - W_s{seed} and A_s{seed} share the initial weights of A's parameters and the data order, but not the flow noise / t / dropout draws (the extra parameters and tokens consume random numbers): W vs A is not a paired comparison.
 - Targets: 41.1 % of frames have t+50 past the episode end; their target is the last frame (clamped, as specified). The sanity check is reported for all, unclamped and clamped val rows.

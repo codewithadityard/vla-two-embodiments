@@ -8,6 +8,7 @@ A frozen SmolVLM2-500M backbone plus an action expert trained from scratch, eval
 - **Language:** with the instruction 77.0 % (95 % CI 72.6–80.9) vs. without 4.5 % (95 % CI 2.4–8.3).
 - **Flow matching vs. L1:** 79.0 % (95 % CI 72.8–84.1) vs. 75.0 % (95 % CI 68.6–80.5); CIs overlap, not separable at this budget.
 - **Two robots:** one policy (J_shared_s0) reached 81.0 % (95 % CI 72.2–87.5) on LIBERO-Goal and 60.0 % (95 % CI 50.2–69.1) on MT10, no resolvable difference from the single-robot models (A: 79.0 % (95 % CI 72.8–84.1); M_s0: 67.0 % (95 % CI 57.3–75.4); one seed).
+- **Auxiliary world-model loss:** W 80.0 % (95 % CI 73.9–85.0) vs. A 79.0 % (95 % CI 72.8–84.1); CIs overlap, no resolvable difference, at 1.5x the training time.
 <!-- END glance -->
 
 ## Rollouts
@@ -211,6 +212,29 @@ Per task, LIBERO-Goal (A: two seeds pooled):
 
 Run reports (checks, training time, memory, LIBERO asset download): [results/runs/J_shared_s0.md](results/runs/J_shared_s0.md), [results/runs/J_sep_s0.md](results/runs/J_sep_s0.md).
 <!-- END joint -->
+
+## Experiment W: auxiliary world-model loss
+
+W is config A plus one training-only objective: 32 extra decoder queries predict the backbone's pooled image features of frame t+50 (clamped to the episode end), seeing the observation and the true action chunk. Action queries cannot see these queries or the true actions, and both are dropped at eval, so W computes actions exactly as A does. Same seeds, steps, data and eval protocol as A. Plan and pre-registered reading rule (a difference counts only if the CIs do not overlap): [docs/world_loss_plan.md](docs/world_loss_plan.md).
+
+<!-- BEGIN world -->
+| Config | Successes | Rate (%) | Wilson 95 % CI (%) |
+|---|---|---|---|
+| A: language + flow matching | 158/200 | 79.0 | 72.8–84.1 |
+| W: A + world-model loss | 160/200 | 80.0 | 73.9–85.0 |
+
+**No resolvable difference**: the W and A confidence intervals overlap.
+
+- **The world head did learn:** on the fixed val subset its error is 0.40x that of "nothing moves" (the current frame as the prediction), 0.35x on rows where t+50 is inside the episode (mean of the two seeds).
+- **Cost:** 1.5x A's training time per step; eval cost unchanged.
+- Full report: [results/world_loss.md](results/world_loss.md).
+<!-- END world -->
+
+Why the extra loss may not have helped. These are untested hypotheses, not results:
+- **Frozen backbone:** the world loss can only reshape the small action expert, not the image features, which already hold what predicts the future.
+- **The world head sees the true actions:** much of its prediction can come from "these actions lead to this scene", which may teach the shared layers little that helps the action queries (they never see those actions).
+- **The bottleneck may be elsewhere:** the failures concentrate in fine grasping tasks (cream cheese, wine bottle on the rack), which predicting the coarse future scene may not help.
+- **Too few episodes:** an effect of a few points would not be resolvable with 200 episodes per config.
 
 ## Limitations
 

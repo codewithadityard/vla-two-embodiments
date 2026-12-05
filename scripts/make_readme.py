@@ -13,6 +13,7 @@ from scripts.make_results_table import EVAL_DIR, load_rows, read_rows
 README = Path("README.md")
 TABLE = Path("results/ablation_table.md")
 M_REPORT = Path("results/runs/M_s0.md")
+WORLD = Path("results/world_loss.md")  # experiment W report (scripts/make_world_loss_report.py)
 JOINT = ["J_shared_s0", "J_sep_s0"]
 DESIGN = {"J_shared_s0": "shared padded head + embodiment token", "J_sep_s0": "separate heads"}
 
@@ -137,12 +138,50 @@ def joint_block(eval_dir=EVAL_DIR):
     return "\n".join(L)
 
 
+def world_numbers(report=WORLD):
+    """From results/world_loss.md: {config letter: (rate %, CI low, CI high)} for A and W, the world-head ratio
+    vs. "nothing moves" (mean of the seeds) for all val rows and for rows with t+50 inside the episode, and the
+    training-time ratio W / A (mean s/step of each config's two runs)."""
+    text = report.read_text()
+    rates = {}
+    for line in section(text, "Result (seeds pooled, 200 episodes each)").splitlines():
+        m = re.match(r"\| ([AW]): .*?\| \d+/\d+ \| ([\d.]+) \| ([\d.]+)–([\d.]+) \|", line)
+        if m:
+            rates[m.group(1)] = tuple(float(x) for x in m.groups()[1:])
+    ratio = {"all": [], "t+50 inside the episode": []}
+    for seed in ("W_s0", "W_s1"):
+        for line in section(text, f"World head sanity check: {seed}").splitlines():
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if cells[0] in ratio:
+                ratio[cells[0]].append(float(cells[-1]))
+    sps = {"A": [], "W": []}
+    for line in section(text, "Training").splitlines():
+        m = re.match(r"\| ([AW])_s\d \| .*\(([\d.]+) s/step\)", line)
+        if m:
+            sps[m.group(1)].append(float(m.group(2)))
+    mean = lambda xs: sum(xs) / len(xs)
+    return (rates, mean(ratio["all"]), mean(ratio["t+50 inside the episode"]), mean(sps["W"]) / mean(sps["A"]))
+
+
+def world_block(report=WORLD):
+    """Experiment W section: the W vs. A table and verdict, the world-head sanity check and the training cost."""
+    _, all_rows, inside, cost = world_numbers(report)
+    return "\n".join([
+        section(report.read_text(), "Result (seeds pooled, 200 episodes each)"), "",
+        f"- **The world head did learn:** on the fixed val subset its error is {all_rows:.2f}x that of \"nothing "
+        f"moves\" (the current frame as the prediction), {inside:.2f}x on rows where t+50 is inside the episode "
+        "(mean of the two seeds).",
+        f"- **Cost:** {cost:.1f}x A's training time per step; eval cost unchanged.",
+        "- Full report: [results/world_loss.md](results/world_loss.md)."])
+
+
 def short(p):
     return f"{p[2]:.1f} % (95 % CI {p[3]:.1f}–{p[4]:.1f})"
 
 
 def glance(rows, eval_dir=EVAL_DIR):
-    """Three bullets for the top of the README: language, flow vs. L1, two robots (J_shared_s0 vs. single-robot)."""
+    """Bullets for the top of the README: language, flow vs. L1, two robots (J_shared_s0 vs. single-robot) and,
+    once results/world_loss.md exists, the auxiliary world-model loss (W vs. A)."""
     lang, nolang, a, c = pooled(rows, "AC"), pooled(rows, "B"), pooled(rows, "A"), pooled(rows, "C")
     flow = ("CIs overlap, not separable at this budget" if overlap(a, c)
             else f"CIs do not overlap: {'flow matching' if a[2] > c[2] else 'L1'} is resolvably higher")
@@ -159,6 +198,14 @@ def glance(rows, eval_dir=EVAL_DIR):
                  f"{verdict} (A: {short(a)}; M_s0: {short(m)}; one seed).")
     else:
         L.append("- **Two robots:** joint runs not finished yet.")
+    if WORLD.exists():
+        r, _, _, cost = world_numbers()
+        (wr, wl, wh), (ar, al, ah) = r["W"], r["A"]
+        w_ci = f"{wr:.1f} % (95 % CI {wl:.1f}–{wh:.1f})"
+        a_ci = f"{ar:.1f} % (95 % CI {al:.1f}–{ah:.1f})"
+        verdict = "CIs overlap, no resolvable difference" if wl <= ah and al <= wh else "CIs do not overlap"
+        L.append(f"- **Auxiliary world-model loss:** W {w_ci} vs. A {a_ci}; {verdict}, at {cost:.1f}x the training "
+                 "time.")
     return "\n".join(L)
 
 
@@ -173,6 +220,7 @@ def main():
         "per_task": section(t, "Per task (successes per config, seeds pooled)").split("\n\nResolution")[0],
         "mw_baseline": mw_baseline_block(),
         "joint": joint_block(),
+        "world": world_block(),
     }
     text = README.read_text()
     for name, body in blocks.items():

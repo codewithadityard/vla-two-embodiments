@@ -1,6 +1,8 @@
 # Experiment W: auxiliary world-model loss (branch `exp/world-loss`)
 
-Status: **approved 2026-12-04**, with one change (clean-action memory tokens, section b). Nothing on this branch is merged into `main` until the user says "merge".
+Status: **approved 2026-12-04**, with one change (clean-action memory tokens, section b). **Done and merged into `main` on 2026-12-05** (user: "merge"). Result: `results/world_loss.md` (no resolvable difference, W 160/200 vs. A 158/200).
+
+**Runner note (2026-12-05, user decision):** `scripts/kaggle_run.py` is not reverted to `origin/main` only after the merge. It now accepts a commit on any pushed branch (`origin/*`), because the next experiment (#2) runs from its own new branch.
 
 **Question.** Does adding a second training objective (predict the backbone's image features of a future frame)
 help the policy? W is config A plus that one loss. Everything else stays as in A: frozen SmolVLM2 cache, expert
@@ -154,7 +156,7 @@ Kaggle CPU session (torch, no GPU quota):
 | `scripts/train_eval.py` | for W: sanity check (f), copy `metrics.csv` and a curves PNG to `results/runs/` |
 | `scripts/world_probe.py` (new), `scripts/run_pair.py` | the probe; warm the cache for it too |
 | `scripts/make_world_loss_report.py` (new) | `results/world_loss.md` from the eval CSVs and run files (numpy only, laptop) |
-| `scripts/kaggle_run.py` | accept commits on `origin/exp/world-loss` (now: `origin/main` only); **the branch gets pushed to GitHub** (needed for Kaggle to clone it; `main` untouched) |
+| `scripts/kaggle_run.py` | accept commits on `origin/exp/world-loss` (now: `origin/main` only); **the branch gets pushed to GitHub** (needed for Kaggle to clone it; `main` untouched). After the merge (2026-12-05): any pushed branch, see the runner note at the top |
 | `tests/test_world.py` (new) | T1–T6 |
 | `docs/gpu_ledger.md`, `docs/deviations.md` | ledger rows; deviations: non-paired RNG, clamped targets, branch runner |
 
