@@ -1,0 +1,6 @@
+inherit: ../WS_select.yaml
+name: WS32_s0
+checkpoint: W_s0
+seed: 0
+select:
+  n: 32

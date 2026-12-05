@@ -1,0 +1,6 @@
+inherit: ../WS_select.yaml
+name: R8_s1
+checkpoint: W_s1
+seed: 1
+select:
+  rule: random

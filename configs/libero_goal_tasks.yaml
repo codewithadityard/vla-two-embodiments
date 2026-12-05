@@ -1,0 +1,13 @@
+# Experiment WS (docs/wm_select_plan.md): dataset task_index -> instruction, copied from meta/tasks.parquet of
+# lerobot/libero_goal_image at the pinned revision (base.yaml). Dataset task_index != LIBERO env task id: goals are
+# looked up by instruction. Checked against tasks.parquet and the env instructions in tests/test_wm_select.py.
+0: put the bowl on the plate
+1: put the wine bottle on the rack
+2: open the top drawer and put the bowl inside
+3: put the cream cheese in the bowl
+4: put the wine bottle on top of the cabinet
+5: push the plate to the front of the stove
+6: turn on the stove
+7: put the bowl on the stove
+8: put the bowl on top of the cabinet
+9: open the middle drawer of the cabinet
