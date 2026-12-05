@@ -19,7 +19,7 @@ from minivla.config import load_config, seed_everything
 from minivla.eval_libero import evaluate, summary_lines
 from minivla.train import check_cache_meta, find_cache, find_input, make_expert_and_head, setup_determinism
 from minivla.wm_policy import STEP_COLUMNS, SelectPolicy, goal_features
-from minivla.wm_select import last_frames, load_task_names
+from minivla.wm_select import last_frames, load_task_names, policy_config, settings_check
 from minivla.world import IMAGE_TOKENS, pool_targets
 
 
@@ -40,8 +40,8 @@ def template_check(prefix, frames, val_eps, goals_by_task, pool):
 
 
 def setup(cfg, check):
-    """Load W's checkpoint and build the goals. Returns (checkpoint, expert, head, goals {instruction: tensor},
-    report lines)."""
+    """Load W's checkpoint and build the goals. Returns (checkpoint, policy/eval config (the checkpoint's own + the
+    WS selection settings), expert, head, goals {instruction: tensor}, report lines)."""
     from libero.libero import benchmark
     ck_path = find_input(f"{cfg['checkpoint']}/final.pt")
     ck = torch.load(ck_path, map_location="cuda", weights_only=False)  # our own file: holds numpy stats
@@ -49,6 +49,11 @@ def setup(cfg, check):
     check("checkpoint is W's final one (step == S, name, world head present)",
           ck["step"] == wc["train"]["steps"] and wc["name"] == cfg["checkpoint"] and "world" in wc,
           f"{ck_path}, step {ck['step']}")
+    settings = settings_check(wc, cfg)
+    check("eval settings: every key the eval reads is in the checkpoint's config; the WS config sets none differently",
+          all(ok for *_, ok in settings),
+          "; ".join(f"{k}: checkpoint {a}, WS {b}" for k, a, b, ok in settings if not ok))
+    pcfg = policy_config(wc, cfg)
     meta = ck["cache_meta"]
     expert, head = make_expert_and_head(wc, meta["n_prefix"] + meta["n_text"], meta["dim"])
     expert.load_state_dict(ck["expert"])
@@ -72,23 +77,27 @@ def setup(cfg, check):
     by_task = goal_features(c["prefix"], rows, pool)
     names = load_task_names(cfg["select"]["tasks_file"])
     goals = {names[t]: g for t, g in by_task.items()}
-    suite = benchmark.get_benchmark_dict()[cfg["env"]["suite"]]()
+    suite = benchmark.get_benchmark_dict()[pcfg["env"]["suite"]]()
     env_instr = [suite.get_task(i).language for i in range(suite.n_tasks)]
     check("every env instruction has exactly one goal", sorted(env_instr) == sorted(goals), f"{len(goals)} goals")
     ok, n, own, other = template_check(c["prefix"], frames, val_eps, by_task, pool)
-    L = ["", "## Goal features", "",
+    L = ["", "## Eval settings (from the checkpoint's config; WS adds only `select`)", "",
+         "| Key | Checkpoint | WS config | OK |", "|---|---|---|---|"]
+    L += [f"| {k} | {a} | {b} | {'yes' if ok else '**NO**'} |" for k, a, b, ok in settings]
+    L += ["", "## Goal features", "",
          f"- Mean of pooled + LayerNorm-ed image tokens (pool {pool}) of the last frame of each training episode "
          f"({len(used)} frames, {min(len(r) for r in rows.values())}-{max(len(r) for r in rows.values())} per task); "
          f"shape {tuple(next(iter(goals.values())).shape)}",
          f"- Report-only check on the {n} val episodes' last frames: nearest template is the own task's for "
          f"{ok}/{n} (chance 10 %); mean MSE to the own template {own:.4f}, to the nearest other template {other:.4f}"]
-    return ck, expert, head, goals, L
+    return ck, pcfg, expert, head, goals, L
 
 
 def make_policy(cfg, ck, expert, head, bb, goals, n, rule, run_name, steps_csv):
+    """cfg: the WS run config; the policy gets the checkpoint's own config + cfg's selection settings."""
     s = cfg["select"]
-    return SelectPolicy(cfg, expert, head, bb, ck["cache_meta"]["n_text"], ck["stats"], goals, ck["cfg"]["world"]["pool"],
-                        n, rule, s["score_t"], s["score_seed"], s["pick_seed"], run_name, steps_csv)
+    return SelectPolicy(policy_config(ck["cfg"], cfg), expert, head, bb, ck["cache_meta"]["n_text"], ck["stats"], goals,
+                        ck["cfg"]["world"]["pool"], n, rule, s["score_t"], s["score_seed"], s["pick_seed"], run_name, steps_csv)
 
 
 def step_summary(steps_csv):
@@ -112,15 +121,15 @@ def main(run_path):
         checks.append((n, bool(ok), detail))
         print("PASS" if ok else "FAIL", n, detail, flush=True)
 
-    ck, expert, head, goals, goal_lines = setup(cfg, check)
-    bb = Backbone(cfg["backbone"]["name"], cfg["backbone"]["revision"], cfg["backbone"]["num_layers"])
+    ck, pcfg, expert, head, goals, goal_lines = setup(cfg, check)
+    bb = Backbone(pcfg["backbone"]["name"], pcfg["backbone"]["revision"], pcfg["backbone"]["num_layers"])
     check("online backbone prefix length == cache prefix length", bb.prefix_len == ck["cache_meta"]["n_prefix"])
     if any(not ok for _, ok, _ in checks):
         sys.exit("a setup check failed: stopped before the eval")
     steps_csv = Path("results/wm_select") / f"{name}_steps.csv"
     policy = make_policy(cfg, ck, expert, head, bb, goals, s["n"], s["rule"], name, steps_csv)
-    rows = evaluate(cfg, policy, name, Path("results/eval") / f"{name}.csv", Path("outputs") / name / "videos")
-    n_expected = 10 * cfg["eval"]["episodes_per_task"]
+    rows = evaluate(pcfg, policy, name, Path("results/eval") / f"{name}.csv", Path("outputs") / name / "videos")
+    n_expected = 10 * pcfg["eval"]["episodes_per_task"]
     check("every eval episode ran", len(rows) == n_expected, f"{len(rows)} / {n_expected}")
 
     L = [f"# Run {name} (experiment WS)", "", f"Generated by `python -m scripts.wm_select {run_path}`. Every number is "
@@ -128,8 +137,8 @@ def main(run_path):
          f"- Policy: {cfg['checkpoint']} final checkpoint (no training); GPU {torch.cuda.get_device_name()}",
          f"- Selection: N = {s['n']}, rule `{s['rule']}`, world query t = {s['score_t']} (shared noise, score_seed "
          f"{s['score_seed']}), pick_seed {s['pick_seed']}",
-         f"- Eval: {cfg['eval']['episodes_per_task']} episodes per task, eval_seed {cfg['eval']['eval_seed']}, "
-         f"n_action_steps {cfg['eval']['n_action_steps']}", "", "## Checks", "",
+         f"- Eval (checkpoint's config): {pcfg['eval']['episodes_per_task']} episodes per task, eval_seed "
+         f"{pcfg['eval']['eval_seed']}, n_action_steps {pcfg['eval']['n_action_steps']}", "", "## Checks", "",
          "| Check | Result | Detail |", "|---|---|---|"]
     L += [f"| {n} | {'PASS' if ok else '**FAIL**'} | {dt} |" for n, ok, dt in checks]
     L += goal_lines + step_summary(steps_csv)

@@ -77,5 +77,6 @@ One row per Kaggle run (CPU runs too, for the record; they use no GPU quota). Mi
 | Date (UTC) | Notebook / version | Purpose | Accelerator | Minutes | Results |
 |---|---|---|---|---|---|
 | 2026-12-05 06:43 | `vla-wms-cpu-tests` v1 (`b9a8afa`, branch `exp/wm-select`) | Experiment WS torch tests (N = 1 identity, normalisation, scoring/shared query, random pick, goal features) + full suite: 76 passed, 7 skipped (5 as before + 2 laptop-data tests), exit 0 | CPU (no GPU quota) | 5.3 | summary via CLI |
+| 2026-12-05 13:15 | `vla-wms-probe` v1 (`798f244`, branch `exp/wm-select`) | Experiment WS probe: crashed (exit 1, both seeds) at the first replanning step of N = 1 with `KeyError: 'use_language'` in `Policy.features`: `make_policy` passes the WS run config, which has no `use_language` (it is in the checkpoint's config); no episode ran. First push (06:44) sat QUEUED 6.4 h without starting (0 min); deleted and re-pushed at 13:09 (user decision) | T4 x2 | 5.1 | summary via CLI |
 
-**This week: 0.0 GPU min** from the GPU rows above.
+**This week: 5.1 GPU min** from the GPU rows above.

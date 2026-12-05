@@ -127,3 +127,24 @@ def test_goal_features_mean_of_pooled_frames():
     torch.testing.assert_close(got[3], (one(2) + one(7)) / 2)
     torch.testing.assert_close(got[4], one(5))
     assert got[3].shape == (32, F)
+
+
+def test_make_policy_uses_the_checkpoint_config():
+    """Probe crash (KeyError 'use_language'): make_policy must give the policy the checkpoint's own config + the WS
+    selection settings. Fake checkpoint; the WS config has no use_language, like the real one."""
+    from scripts.wm_select import make_policy
+    ck_cfg = {"use_language": True, "world": {"pool": 2}, "eval": {"n_action_steps": 50}}
+    ws_cfg = {"select": {"score_t": 1.0, "score_seed": 7, "pick_seed": 11}, "eval": {"n_action_steps": 50}}
+    ck = {"cfg": ck_cfg, "cache_meta": {"n_text": NT}, "stats": STATS}
+    e = expert()
+    ws = make_policy(ws_cfg, ck, e, FlowMatchingHead(), StubBackbone(), goals(), 1, "min", "test", None)
+    assert ws.cfg == {**ck_cfg, "select": ws_cfg["select"]} and ws.n_text == NT and ws.stats is STATS and ws.pool == 2
+    ws.start_episode(0, 0, 1000)
+    w = Policy(ck_cfg, e, FlowMatchingHead(), StubBackbone(), NT, STATS)
+    main, wrist, state = obs(0)
+    g1, g2 = torch.Generator().manual_seed(100000), torch.Generator().manual_seed(100000)
+    assert np.array_equal(w.chunk(main, wrist, state, "task a", g1), ws.chunk(main, wrist, state, "task a", g2))
+    off = make_policy(ws_cfg, {**ck, "cfg": {**ck_cfg, "use_language": False}}, e, FlowMatchingHead(), StubBackbone(),
+                      goals(), 1, "min", "test", None)
+    assert ws.features(main, wrist, "task a")[1][:, P:].any()  # text tokens kept (checkpoint: use_language true)
+    assert not off.features(main, wrist, "task a")[1][:, P:].any()  # text masked out when the checkpoint says false

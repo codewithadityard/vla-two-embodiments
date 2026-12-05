@@ -44,3 +44,37 @@ def pairwise_ms(x):
     if n < 2:
         return float("nan")
     return float(n * ((x - x.mean(0)) ** 2).sum() / (n * (n - 1) / 2 * dim))
+
+
+# Every config setting the eval path reads: Policy.features (use_language), evaluate (eval.*, env.suite),
+# make_expert_and_head (head, model.*, flow.*, world.*), Backbone (backbone.*). The policy takes all of them from the
+# checkpoint's own config; the WS config adds only `select`. (Stats and n_text also come from the checkpoint.)
+EVAL_KEYS = ["use_language", "head", "model.chunk", "model.d_model", "model.layers", "model.heads", "model.ffn",
+             "model.dropout", "flow.steps", "flow.beta_a", "flow.beta_b", "world.queries", "world.pool",
+             "world.lambda", "eval.episodes_per_task", "eval.eval_seed", "eval.n_action_steps", "env.suite",
+             "backbone.name", "backbone.revision", "backbone.num_layers"]
+MISSING = "(missing)"
+
+
+def lookup(cfg, key):
+    """cfg["a"]["b"] for key "a.b", or MISSING."""
+    for k in key.split("."):
+        if not isinstance(cfg, dict) or k not in cfg:
+            return MISSING
+        cfg = cfg[k]
+    return cfg
+
+
+def settings_check(ck_cfg, ws_cfg):
+    """[(key, checkpoint value, WS value, ok)] for EVAL_KEYS. ok: the checkpoint's config has the key, and the WS
+    config either does not set it (it adds only `select`) or sets the same value."""
+    out = []
+    for k in EVAL_KEYS:
+        a, b = lookup(ck_cfg, k), lookup(ws_cfg, k)
+        out.append((k, a, b, a != MISSING and (b == MISSING or b == a)))
+    return out
+
+
+def policy_config(ck_cfg, ws_cfg):
+    """The config the policy and the eval use: the checkpoint's own config + the WS run's selection settings."""
+    return {**ck_cfg, "select": ws_cfg["select"]}

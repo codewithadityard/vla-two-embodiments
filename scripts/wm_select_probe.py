@@ -38,8 +38,10 @@ def main(run_path):
         checks.append((n, bool(ok), detail))
         print("PASS" if ok else "FAIL", n, detail, flush=True)
 
-    ck, expert, head, goals, goal_lines = setup(cfg, check)
-    bb = Backbone(cfg["backbone"]["name"], cfg["backbone"]["revision"], cfg["backbone"]["num_layers"])
+    ck, pcfg, expert, head, goals, goal_lines = setup(cfg, check)
+    if any(not ok for _, ok, _ in checks):
+        sys.exit("a setup check failed: stopped before the probe episodes")
+    bb = Backbone(pcfg["backbone"]["name"], pcfg["backbone"]["revision"], pcfg["backbone"]["num_layers"])
     w_rows = read_rows(f"results/eval/{w}.csv")
     logged = {(r[1], r[3]): (r[5], r[6]) for r in w_rows}
     torch.cuda.reset_peak_memory_stats()
@@ -48,7 +50,7 @@ def main(run_path):
         tag = f"{w}_probe_n{n}"
         steps_csv = OUT / f"{tag}_steps.csv"
         policy = make_policy(cfg, ck, expert, head, bb, goals, n, "min", tag, steps_csv)
-        rows = evaluate(cfg, policy, tag, OUT / f"{tag}.csv", OUT / "videos" / tag, tasks=[p["task"]],
+        rows = evaluate(pcfg, policy, tag, OUT / f"{tag}.csv", OUT / "videos" / tag, tasks=[p["task"]],
                         episodes=p["episodes"])
         steps = list(csv.DictReader(open(steps_csv)))
         sec[n] = (np.mean([float(r["sec_sample"]) for r in steps]), np.mean([float(r["sec_score"]) for r in steps]))
