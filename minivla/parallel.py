@@ -43,3 +43,24 @@ def run_parallel(jobs):
     for th in threads:
         th.join()
     return {tag: p.wait() for tag, p in procs.items()}
+
+
+ONE_GPU = "sequential (one GPU)"
+
+
+def gpu_plan(n_jobs, n_gpus, mode):
+    """(mode, [GPU per job]). Job i gets GPU i if there is one GPU per job. Otherwise the jobs run one after the other
+    on GPU 0, each alone on it as in a parallel run (Kaggle once gave T4 x1 for a T4 request: vla-wms-ws8, 2026-12-06)."""
+    if n_gpus >= n_jobs:
+        return mode, list(range(n_jobs))
+    return ONE_GPU, [0] * n_jobs
+
+
+def run_jobs(jobs, mode):
+    """All jobs at once ("parallel") or one after the other (any other mode). Returns {tag: exit code}."""
+    if mode == "parallel":
+        return run_parallel(jobs)
+    codes = {}
+    for job in jobs:
+        codes.update(run_parallel([job]))
+    return codes
