@@ -1,0 +1,101 @@
+run,env_task,instruction,episode,seed,success,steps,seconds
+R8_s1,0,open the middle drawer of the cabinet,0,1000,1,119,84.0
+R8_s1,0,open the middle drawer of the cabinet,1,1001,1,122,54.0
+R8_s1,0,open the middle drawer of the cabinet,2,1002,0,300,114.9
+R8_s1,0,open the middle drawer of the cabinet,3,1003,1,118,53.8
+R8_s1,0,open the middle drawer of the cabinet,4,1004,1,119,54.3
+R8_s1,0,open the middle drawer of the cabinet,5,1005,1,121,54.9
+R8_s1,0,open the middle drawer of the cabinet,6,1006,1,124,53.6
+R8_s1,0,open the middle drawer of the cabinet,7,1007,0,300,112.8
+R8_s1,0,open the middle drawer of the cabinet,8,1008,1,139,57.7
+R8_s1,0,open the middle drawer of the cabinet,9,1009,1,115,51.8
+R8_s1,1,put the bowl on the stove,0,1000,1,93,47.1
+R8_s1,1,put the bowl on the stove,1,1001,1,86,44.5
+R8_s1,1,put the bowl on the stove,2,1002,1,89,45.0
+R8_s1,1,put the bowl on the stove,3,1003,1,88,43.0
+R8_s1,1,put the bowl on the stove,4,1004,1,88,43.2
+R8_s1,1,put the bowl on the stove,5,1005,1,84,42.7
+R8_s1,1,put the bowl on the stove,6,1006,1,87,44.1
+R8_s1,1,put the bowl on the stove,7,1007,1,92,44.8
+R8_s1,1,put the bowl on the stove,8,1008,1,78,41.3
+R8_s1,1,put the bowl on the stove,9,1009,1,98,48.8
+R8_s1,2,put the wine bottle on top of the cabinet,0,1000,1,117,57.5
+R8_s1,2,put the wine bottle on top of the cabinet,1,1001,1,86,44.5
+R8_s1,2,put the wine bottle on top of the cabinet,2,1002,0,300,125.8
+R8_s1,2,put the wine bottle on top of the cabinet,3,1003,1,107,53.5
+R8_s1,2,put the wine bottle on top of the cabinet,4,1004,1,101,50.7
+R8_s1,2,put the wine bottle on top of the cabinet,5,1005,1,88,44.2
+R8_s1,2,put the wine bottle on top of the cabinet,6,1006,1,107,51.3
+R8_s1,2,put the wine bottle on top of the cabinet,7,1007,1,103,51.3
+R8_s1,2,put the wine bottle on top of the cabinet,8,1008,1,94,48.7
+R8_s1,2,put the wine bottle on top of the cabinet,9,1009,1,93,48.1
+R8_s1,3,open the top drawer and put the bowl inside,0,1000,1,184,89.7
+R8_s1,3,open the top drawer and put the bowl inside,1,1001,0,300,125.9
+R8_s1,3,open the top drawer and put the bowl inside,2,1002,1,172,83.8
+R8_s1,3,open the top drawer and put the bowl inside,3,1003,0,300,129.6
+R8_s1,3,open the top drawer and put the bowl inside,4,1004,1,171,80.4
+R8_s1,3,open the top drawer and put the bowl inside,5,1005,1,177,77.6
+R8_s1,3,open the top drawer and put the bowl inside,6,1006,0,300,127.5
+R8_s1,3,open the top drawer and put the bowl inside,7,1007,0,300,125.7
+R8_s1,3,open the top drawer and put the bowl inside,8,1008,1,182,82.5
+R8_s1,3,open the top drawer and put the bowl inside,9,1009,1,183,80.7
+R8_s1,4,put the bowl on top of the cabinet,0,1000,1,88,44.6
+R8_s1,4,put the bowl on top of the cabinet,1,1001,1,85,44.3
+R8_s1,4,put the bowl on top of the cabinet,2,1002,1,87,44.9
+R8_s1,4,put the bowl on top of the cabinet,3,1003,1,87,44.8
+R8_s1,4,put the bowl on top of the cabinet,4,1004,1,84,42.0
+R8_s1,4,put the bowl on top of the cabinet,5,1005,1,88,47.1
+R8_s1,4,put the bowl on top of the cabinet,6,1006,0,300,137.7
+R8_s1,4,put the bowl on top of the cabinet,7,1007,1,85,49.0
+R8_s1,4,put the bowl on top of the cabinet,8,1008,1,81,46.2
+R8_s1,4,put the bowl on top of the cabinet,9,1009,1,80,47.0
+R8_s1,5,push the plate to the front of the stove,0,1000,1,125,64.2
+R8_s1,5,push the plate to the front of the stove,1,1001,1,113,55.1
+R8_s1,5,push the plate to the front of the stove,2,1002,1,123,57.9
+R8_s1,5,push the plate to the front of the stove,3,1003,1,113,53.0
+R8_s1,5,push the plate to the front of the stove,4,1004,1,122,55.6
+R8_s1,5,push the plate to the front of the stove,5,1005,1,112,52.0
+R8_s1,5,push the plate to the front of the stove,6,1006,1,101,47.9
+R8_s1,5,push the plate to the front of the stove,7,1007,0,300,117.4
+R8_s1,5,push the plate to the front of the stove,8,1008,1,111,51.2
+R8_s1,5,push the plate to the front of the stove,9,1009,1,115,51.8
+R8_s1,6,put the cream cheese in the bowl,0,1000,1,91,48.3
+R8_s1,6,put the cream cheese in the bowl,1,1001,0,300,121.7
+R8_s1,6,put the cream cheese in the bowl,2,1002,0,300,130.5
+R8_s1,6,put the cream cheese in the bowl,3,1003,1,89,45.9
+R8_s1,6,put the cream cheese in the bowl,4,1004,1,101,53.4
+R8_s1,6,put the cream cheese in the bowl,5,1005,1,219,101.5
+R8_s1,6,put the cream cheese in the bowl,6,1006,1,80,41.9
+R8_s1,6,put the cream cheese in the bowl,7,1007,1,217,100.2
+R8_s1,6,put the cream cheese in the bowl,8,1008,0,300,130.9
+R8_s1,6,put the cream cheese in the bowl,9,1009,1,79,42.1
+R8_s1,7,turn on the stove,0,1000,1,80,42.6
+R8_s1,7,turn on the stove,1,1001,1,72,39.8
+R8_s1,7,turn on the stove,2,1002,0,300,133.3
+R8_s1,7,turn on the stove,3,1003,1,77,43.1
+R8_s1,7,turn on the stove,4,1004,1,87,45.8
+R8_s1,7,turn on the stove,5,1005,1,88,46.4
+R8_s1,7,turn on the stove,6,1006,1,87,46.1
+R8_s1,7,turn on the stove,7,1007,1,76,40.6
+R8_s1,7,turn on the stove,8,1008,1,71,37.1
+R8_s1,7,turn on the stove,9,1009,1,84,43.1
+R8_s1,8,put the bowl on the plate,0,1000,1,81,42.5
+R8_s1,8,put the bowl on the plate,1,1001,1,72,39.5
+R8_s1,8,put the bowl on the plate,2,1002,1,69,37.7
+R8_s1,8,put the bowl on the plate,3,1003,1,75,39.8
+R8_s1,8,put the bowl on the plate,4,1004,0,300,124.6
+R8_s1,8,put the bowl on the plate,5,1005,0,300,124.2
+R8_s1,8,put the bowl on the plate,6,1006,1,75,41.8
+R8_s1,8,put the bowl on the plate,7,1007,0,300,136.1
+R8_s1,8,put the bowl on the plate,8,1008,0,300,133.1
+R8_s1,8,put the bowl on the plate,9,1009,1,91,50.9
+R8_s1,9,put the wine bottle on the rack,0,1000,0,300,128.0
+R8_s1,9,put the wine bottle on the rack,1,1001,1,141,64.1
+R8_s1,9,put the wine bottle on the rack,2,1002,1,172,74.5
+R8_s1,9,put the wine bottle on the rack,3,1003,1,162,73.4
+R8_s1,9,put the wine bottle on the rack,4,1004,1,146,65.5
+R8_s1,9,put the wine bottle on the rack,5,1005,0,300,123.0
+R8_s1,9,put the wine bottle on the rack,6,1006,0,300,121.8
+R8_s1,9,put the wine bottle on the rack,7,1007,1,145,62.5
+R8_s1,9,put the wine bottle on the rack,8,1008,1,166,71.0
+R8_s1,9,put the wine bottle on the rack,9,1009,1,163,60.6
