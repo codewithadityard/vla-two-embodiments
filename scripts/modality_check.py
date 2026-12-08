@@ -242,10 +242,13 @@ def route_check_section(cfg, task, instr, paths, eps, r, val_eps):
     fig.savefig(FIG_DIR / f"task{task}_route_check.png", dpi=100)
     plt.close(fig)
     print(f"task {task} route check: {res['verdict']} (smaller cluster median {res['small_median']:.2f} cm)")
-    return L
+    summary = (f"Post-hoc check added after seeing the data (section \"Task {task} route check\"): task {task}'s split is "
+               f"**{res['verdict']}** (smaller cluster's median distance to the main route {res['small_median']:.2f} cm, "
+               f"threshold {rc['max_dist']:g} cm).")
+    return L, summary
 
 
-def write_report(cfg, sanity_rows, tasks, spreads, all_std, ac, extra=()):
+def write_report(cfg, sanity_rows, tasks, spreads, all_std, ac, extra=(), summary=""):
     mcfg, rule = cfg["modality"], cfg["modality"]["rule"]
     n_multi = sum(r["v4"] == "MULTIMODAL" for *_, r in tasks)
     n_multi3 = sum(r["v3"] == "MULTIMODAL" for *_, r in tasks)
@@ -258,6 +261,7 @@ def write_report(cfg, sanity_rows, tasks, spreads, all_std, ac, extra=()):
          "## Overall", "",
          f"**{n_multi} of 10 tasks multimodal under the pre-registered rule** (4 conditions, X = "
          f"{rule['min_dist']:g} cm). Without condition 4 (Ashman's D, descriptive only): {n_multi3} of 10.", "",
+         summary, "",
          "## Source", ""]
     L += table(["Item", "Value"], [
         ["Dataset", f"`{cfg['data']['repo_id']}` @ `{cfg['data']['revision']}`"],
@@ -359,8 +363,8 @@ def main():
     overview_figure(tasks, FIG_DIR / "overview.png")
     _, val_eps = data.split_episodes(data.episode_tasks(frames), cfg["split"]["split_seed"], cfg["split"]["val_fraction"])
     task, ins, paths, r = tasks[mcfg["route_check"]["task"]]
-    extra = route_check_section(cfg, task, ins, paths, task_eps[task], r, set(val_eps))
-    write_report(cfg, sanity_rows, tasks, spreads, all_std, ablation_per_task(), extra)
+    extra, summary = route_check_section(cfg, task, ins, paths, task_eps[task], r, set(val_eps))
+    write_report(cfg, sanity_rows, tasks, spreads, all_std, ablation_per_task(), extra, summary)
     print(f"wrote {REPORT} and {FIG_DIR}/")
 
 
