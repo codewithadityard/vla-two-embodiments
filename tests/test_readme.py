@@ -81,3 +81,11 @@ def test_joint_block_when_the_joint_csvs_exist(tmp_path):
     assert f"{JOINT[0]} vs. M_s0: +50.0 points; the CIs do not overlap: {JOINT[0]} is resolvably higher." in b
     assert f"{JOINT[1]} vs. M_s0: +0.0 points; the CIs overlap: no resolvable difference." in b
     assert "| 0: instr 0 | 15/20 | 1/10 | 8/10 |" in b
+
+
+def test_modality_block_matches_results():
+    """Post-hoc modality check block: generated from results/modality_check.md, headline line before the route check."""
+    from scripts.make_readme import modality_block
+    b = block("modality")
+    assert b == modality_block()
+    assert "post-hoc" in b and b.index("under the pre-registered rule") < b.index("route check")
