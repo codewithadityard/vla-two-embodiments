@@ -1,0 +1,19 @@
+# Post-hoc modality check (docs/modality_check_plan.md, approved 2026-12-08). Values are pre-registered.
+inherit: base.yaml   # data.repo_id / data.revision / meta_dir / lowdim_path
+
+modality:
+  seed: 0                      # EM restarts and synthetic demos
+  s_points: [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95]  # normalized arc length
+  rule:
+    min_dist: 5.0              # cm, centre distance (condition 2)
+    min_frac: 0.10             # smaller cluster's share of demos (condition 3)
+    min_d: 2.0                 # Ashman's D (condition 4)
+    min_run: 3                 # consecutive split points for MULTIMODAL
+  sensitivity_dist: [2.5, 10.0]  # cm, descriptive only
+  gmm:
+    reg: 1.0                   # cm^2 (1e-4 m^2) added to every covariance diagonal
+    restarts: 10
+    max_iter: 500
+    tol: 1.0e-6                # change in mean log-likelihood per point
+  synthetic_demos: 40
+  max_download_mb: 50
