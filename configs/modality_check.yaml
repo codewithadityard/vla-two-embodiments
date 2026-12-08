@@ -17,3 +17,10 @@ modality:
     tol: 1.0e-6                # change in mean log-likelihood per point
   synthetic_demos: 40
   max_download_mb: 50
+  # Task 5 route check (post-hoc, added after seeing the data; plan section 7, approved 2026-12-08)
+  route_check:
+    task: 5
+    s0: 0.45                   # first split point
+    s1: 0.85                   # last split point
+    max_dist: 5.0              # cm; orange median score <= this -> ALIGNMENT ARTIFACT
+    n_route: 200

@@ -156,3 +156,42 @@ def synthetic_demos(kind, n, rng, frac_left=0.5):
         path += rng.normal(0, 0.01, path.shape)
         demos.append(path)
     return demos
+
+
+# ---------- route check without progress alignment (task 5; post-hoc, added after seeing the data) ----------
+
+def mean_path(paths, n_points):
+    """Mean of the paths after arc-length resampling at n_points evenly spaced s values."""
+    s = np.linspace(0, 1, n_points)
+    return np.mean([arc_length_resample(p, s)[0] for p in paths], 0)
+
+
+def segment(path, s0, s1):
+    """The frames of a path whose normalized arc length lies in [s0, s1]."""
+    step = np.linalg.norm(np.diff(path, axis=0), axis=1)
+    s = np.r_[0.0, np.cumsum(step)] / step.sum()
+    return path[(s >= s0) & (s <= s1)]
+
+
+def nearest_on_route(points, route):
+    """Distance from each point to the nearest route point, and that route point's progress (0..1)."""
+    d = np.linalg.norm(points[:, None] - route[None], axis=2)
+    return d.min(1), d.argmin(1) / (len(route) - 1)
+
+
+def route_check(paths, labels, s0, s1, max_dist, n_route):
+    """Score each demo by its median distance to the larger cluster's mean route (leave-one-out for that cluster).
+
+    ALIGNMENT ARTIFACT if the smaller cluster's median score is <= max_dist, else TWO ROUTES.
+    """
+    labels = np.asarray(labels)
+    small = int(np.bincount(labels, minlength=2).argmin())
+    big = [j for j in range(len(paths)) if labels[j] != small]
+    scores = []
+    for i, p in enumerate(paths):
+        route = mean_path([paths[j] for j in big if j != i], n_route)
+        scores.append(float(np.median(nearest_on_route(segment(p, s0, s1), route)[0])))
+    scores = np.array(scores)
+    small_median = float(np.median(scores[labels == small]))
+    verdict = "ALIGNMENT ARTIFACT" if small_median <= max_dist else "TWO ROUTES"
+    return {"verdict": verdict, "scores": scores, "small": small, "small_median": small_median}

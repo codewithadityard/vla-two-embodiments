@@ -179,7 +179,73 @@ def f1(x):
     return f"{x:.1f}"
 
 
-def write_report(cfg, sanity_rows, tasks, spreads, all_std, ac):
+def route_check_section(cfg, task, instr, paths, eps, r, val_eps):
+    """Task 5 route check (post-hoc, added after seeing the data; plan section 7): report lines and a figure."""
+    rc, s_points = cfg["modality"]["route_check"], np.array(cfg["modality"]["s_points"])
+    labels = r["cluster_labels"]
+    res = M.route_check(paths, labels, rc["s0"], rc["s1"], rc["max_dist"], rc["n_route"])
+    small = res["small"]
+    is_small = labels == small
+    lengths = np.array([np.linalg.norm(np.diff(p, axis=0), axis=1).sum() for p in paths])
+    route = M.mean_path([p for p, o in zip(paths, is_small) if not o], rc["n_route"])
+    in_seg = (s_points >= rc["s0"] - 1e-9) & (s_points <= rc["s1"] + 1e-9)
+    prog = np.array([M.nearest_on_route(r["pos"][in_seg, i], route)[1] for i in np.flatnonzero(is_small)])
+    L = ["", f"## Task {task} route check (post-hoc, added after seeing the data)", "",
+         f"Plan section 7 (rule approved before running). Clusters: the 2-component labels at the most-split point "
+         f"(s = {s_points[r['most']]:g}). Score per demo: median, over its own frames with arc length in "
+         f"[{rc['s0']:g}, {rc['s1']:g}], of the distance to the nearest point of the larger cluster's mean route "
+         f"({rc['n_route']} points, any progress; leave-one-out for larger-cluster demos). Rule: ALIGNMENT ARTIFACT if "
+         f"the smaller cluster's median score ≤ {rc['max_dist']:g} cm, else TWO ROUTES.", "",
+         f"**Verdict: {res['verdict']}** (smaller cluster's median score {res['small_median']:.2f} cm).", ""]
+    rows = []
+    for name, mask in [("smaller (orange)", is_small), ("larger (blue)", ~is_small)]:
+        sc = res["scores"][mask]
+        rows.append([name, int(mask.sum()), f"{np.median(sc):.2f}", f"{sc.min():.2f}–{sc.max():.2f}",
+                     f"{np.median(lengths[mask]):.1f}", f"{lengths[mask].min():.1f}–{lengths[mask].max():.1f}"])
+    L += table(["Cluster", "Demos", "Median score (cm)", "Score range (cm)", "Median path length (cm)",
+                "Path length range (cm)"], rows)
+    L += ["", "Descriptive: for the smaller cluster's matched points, the progress (0–1) of the nearest point on the "
+          "larger cluster's route (median over the smaller cluster's demos). Equal to s if the demos were not shifted.", ""]
+    L += table(["s", "Median nearest-route progress"],
+               [[f"{s:g}", f"{np.median(prog[:, k]):.2f}"] for k, s in enumerate(s_points[in_seg])])
+    L += ["", "Smaller-cluster demos (episode index; split from `configs/base.yaml`): "
+          + ", ".join(f"{e} ({'val' if e in val_eps else 'train'})" for e in np.array(eps)[is_small])
+          + f". Validation demos of this task: {sum(e in val_eps for e in eps)}. Val list hash "
+          f"`{data.split_hash(val_eps)}` (M1: `40192e1a856c`).", "",
+          f"Figure: `results/modality/task{task}_route_check.png`.", ""]
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.2), gridspec_kw={"width_ratios": [1.4, 1]})
+    ax = axes[0]
+    for p, o in zip(paths, is_small):
+        ax.plot(p[:, 0], p[:, 1], lw=0.7, alpha=0.35, color=ORANGE if o else BLUE)
+        if o:
+            seg = M.segment(p, rc["s0"], rc["s1"])
+            ax.plot(seg[:, 0], seg[:, 1], lw=1.8, color=ORANGE)
+    ax.plot(route[:, 0], route[:, 1], lw=2.5, color=INK, label="larger cluster's mean route")
+    ax.plot([], [], lw=1.8, color=ORANGE, label=f"smaller cluster, s in [{rc['s0']:g}, {rc['s1']:g}]")
+    ax.legend(fontsize=7, frameon=False)
+    ax.set(xlabel="x (cm)", ylabel="y (cm)", title="top view (x–y)")
+    ax.set_aspect("equal", adjustable="datalim")
+    ax = axes[1]
+    for k, (name, mask, col) in enumerate([("smaller", is_small, ORANGE), ("larger", ~is_small, BLUE)]):
+        sc = res["scores"][mask]
+        ax.plot(np.full(len(sc), k) + np.linspace(-0.15, 0.15, len(sc)), sc, "o", ms=5, color=col, alpha=0.8)
+    ax.axhline(rc["max_dist"], color=MUTED, lw=1, ls="--")
+    ax.text(1.45, rc["max_dist"], f"{rc['max_dist']:g} cm", va="bottom", ha="right", fontsize=7, color=MUTED)
+    ax.set(xticks=[0, 1], xticklabels=["smaller cluster", "larger cluster"], xlim=(-0.5, 1.5),
+           ylabel="median distance to route (cm)", title="score per demo")
+    for a in axes:
+        a.grid(color=GRID, lw=0.6), a.tick_params(colors=MUTED, labelsize=7)
+        a.title.set_size(9), a.xaxis.label.set_size(8), a.yaxis.label.set_size(8)
+    fig.suptitle(f"Task {task}: {instr}: route check, {res['verdict']} (post-hoc, added after seeing the data)",
+                 fontsize=10, color=INK)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / f"task{task}_route_check.png", dpi=100)
+    plt.close(fig)
+    print(f"task {task} route check: {res['verdict']} (smaller cluster median {res['small_median']:.2f} cm)")
+    return L
+
+
+def write_report(cfg, sanity_rows, tasks, spreads, all_std, ac, extra=()):
     mcfg, rule = cfg["modality"], cfg["modality"]["rule"]
     n_multi = sum(r["v4"] == "MULTIMODAL" for *_, r in tasks)
     n_multi3 = sum(r["v3"] == "MULTIMODAL" for *_, r in tasks)
@@ -240,6 +306,7 @@ def write_report(cfg, sanity_rows, tasks, spreads, all_std, ac):
     rows = [[t] + [f"{m:.3f} ({q:.2f})" for m, q in zip(*spreads[t])] for t, *_ in tasks]
     rows.append(["all frames, std"] + [f"{s:.3f}" for s in all_std])
     L += table(["Task"] + ACTION_DIMS, rows)
+    L += list(extra)
     L += ["", "## Figures", "",
           "`results/modality/task{0..9}.png` (top and side views, all demos) and `results/modality/overview.png`.", ""]
     L += ["## Appendix: per-point statistics", "",
@@ -269,11 +336,12 @@ def main():
     s_points = np.array(mcfg["s_points"])
     ep = frames["episode_index"]
     starts = np.r_[0, np.flatnonzero(np.diff(ep)) + 1, len(ep)]
-    tasks, spreads = [], {}
+    tasks, spreads, task_eps = [], {}, {}
     for task in sorted(instr):
-        paths, acts = [], []
+        paths, acts, eps = [], [], []
         for a, b in zip(starts[:-1], starts[1:]):
             if frames["task_index"][a] == task:
+                eps.append(int(ep[a]))
                 paths.append(frames["state"][a:b, :3].astype(np.float64) * 100)  # m -> cm
                 acts.append(frames["action"][a:b])
         rng = np.random.default_rng([mcfg["seed"], 100 + task])
@@ -283,12 +351,16 @@ def main():
         r["cluster_labels"] = np.array(r["stats"][r["most"]]["label"])  # colours the figure only
         spreads[task] = action_spread(acts, [f for _, f in resampled], all_std)
         tasks.append((task, instr[task], paths, r))
+        task_eps[task] = eps
         print(f"task {task}: {len(paths)} demos, {r['v4']} (run {r['run4']}); conditions 1-3: {r['v3']}", flush=True)
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     for task, ins, paths, r in tasks:
         task_figure(task, ins, paths, r, FIG_DIR / f"task{task}.png")
     overview_figure(tasks, FIG_DIR / "overview.png")
-    write_report(cfg, sanity_rows, tasks, spreads, all_std, ablation_per_task())
+    _, val_eps = data.split_episodes(data.episode_tasks(frames), cfg["split"]["split_seed"], cfg["split"]["val_fraction"])
+    task, ins, paths, r = tasks[mcfg["route_check"]["task"]]
+    extra = route_check_section(cfg, task, ins, paths, task_eps[task], r, set(val_eps))
+    write_report(cfg, sanity_rows, tasks, spreads, all_std, ablation_per_task(), extra)
     print(f"wrote {REPORT} and {FIG_DIR}/")
 
 

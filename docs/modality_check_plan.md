@@ -139,3 +139,25 @@ verdicts to the report, and **stops without touching real data** if any of them 
 
 - **D1: add condition 4 (Ashman's D > 2)?** Yes (2026-12-08), with S3 as a pass/fail test and the 3-condition
   verdicts reported alongside (descriptive).
+
+## 7. Task 5 route check (post-hoc, added after seeing the data; approved 2026-12-08, before running)
+
+**Why.** Task 5 was the only MULTIMODAL task. In its figure, the smaller cluster seemed to follow the same push corridor
+and add movement at the end. Extra path length shifts arc-length progress, so the split might be the same route at
+shifted progress. This check does not use progress alignment.
+
+- Clusters: the 2-component labels at task 5's most-split point (s = 0.45) from the modality run (same seed).
+  "Orange" = the smaller cluster, "blue" = the larger one.
+- Blue route: mean of the blue demos' arc-length-resampled paths, 200 points. For a blue demo, the route leaves
+  that demo out.
+- Score per demo: take its own frames with arc length between 0.45 and 0.85 (the split points). For each frame,
+  find the distance to the nearest point of the blue route, at any progress. The score is the median over those
+  frames.
+- **Rule: ALIGNMENT ARTIFACT (same route, shifted progress) if the median of the orange demos' scores is ≤ 5 cm
+  (the modality rule's X); otherwise TWO ROUTES.**
+- Descriptive only: the blue demos' scores; total path length per cluster; the blue-route progress of each orange
+  matched point's nearest route point.
+- Gate (user, 2026-12-08): ARTIFACT → stop, no GPU analysis, ask before merging. TWO ROUTES → write
+  `docs/task5_samples_plan.md` first (training-set demos allowed, labelled).
+- Tests on synthetic demos: one route where 20 % of demos add a 6 cm lift at the end → ARTIFACT; two routes
+  (S1-style) → TWO ROUTES.

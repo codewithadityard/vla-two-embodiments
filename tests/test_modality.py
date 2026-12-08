@@ -72,3 +72,30 @@ def test_s2_one_route_varying_speeds_is_unimodal():
 
 def test_s3_one_route_wide_offset_is_unimodal():
     assert _synthetic_verdict("one_route_offset", 0.5, 3) == "UNIMODAL"
+
+
+# ---------- task 5 route check (post-hoc, added after seeing the data) ----------
+
+def test_route_check_same_route_with_end_lift_is_artifact():
+    rng = np.random.default_rng([CFG["seed"], 10])
+    demos = M.synthetic_demos("two_routes", 40, rng, frac_left=1.0)   # all on one route
+    labels = np.zeros(40, int)
+    for i in range(8):                                                # 20 %: lift 6 cm and back down at the end
+        end, up = demos[i][-1], np.r_[np.linspace(0, 6, 15), np.linspace(6, 0, 15)]
+        demos[i] = np.r_[demos[i], end + np.c_[np.zeros((30, 2)), up]]
+        labels[i] = 1
+    assert M.route_check(demos, labels, 0.45, 0.85, 5.0, 200)["verdict"] == "ALIGNMENT ARTIFACT"
+
+
+def test_route_check_two_routes():
+    rng = np.random.default_rng([CFG["seed"], 11])
+    demos = M.synthetic_demos("two_routes", 40, rng, frac_left=0.8)
+    labels = np.r_[np.zeros(32, int), np.ones(8, int)]                # first round(0.8 n) demos are route 1
+    assert M.route_check(demos, labels, 0.45, 0.85, 5.0, 200)["verdict"] == "TWO ROUTES"
+
+
+def test_segment_and_nearest_on_route():
+    path = np.c_[np.arange(11.0), np.zeros(11)]                       # 10 cm straight line
+    assert np.allclose(M.segment(path, 0.45, 0.85)[:, 0], [5, 6, 7, 8])
+    d, prog = M.nearest_on_route(np.array([[3.0, 2.0]]), path)
+    assert np.allclose(d, 2.0) and np.allclose(prog, 0.3)
