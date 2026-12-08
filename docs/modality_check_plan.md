@@ -1,6 +1,6 @@
 # Modality check: are the LIBERO-Goal demos unimodal? (branch `exp/modality-check`)
 
-Status: **approved 2026-12-08** with condition 4 (Ashman's D > 2) and sanity test S3, plus three additions:
+Status: **done 2026-12-08** (results: `results/modality_check.md`; task 5 route check: ALIGNMENT ARTIFACT, so no GPU follow-up). **Approved 2026-12-08** with condition 4 (Ashman's D > 2) and sanity test S3, plus three additions:
 verdicts without condition 4 and D at each task's most-split point (descriptive); k-means++ restarts and a
 1 cm² covariance floor; limits name wrist-rotation and gripper-timing modes explicitly.
 
