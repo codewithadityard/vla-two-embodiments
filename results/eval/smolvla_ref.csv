@@ -1,0 +1,101 @@
+run,env_task,instruction,episode,seed,success,steps,seconds
+smolvla_ref,0,open the middle drawer of the cabinet,0,1000,1,120,84.8
+smolvla_ref,0,open the middle drawer of the cabinet,1,1001,1,136,64.4
+smolvla_ref,0,open the middle drawer of the cabinet,2,1002,1,119,58.6
+smolvla_ref,0,open the middle drawer of the cabinet,3,1003,1,126,61.0
+smolvla_ref,0,open the middle drawer of the cabinet,4,1004,1,122,57.0
+smolvla_ref,0,open the middle drawer of the cabinet,5,1005,1,119,57.7
+smolvla_ref,0,open the middle drawer of the cabinet,6,1006,1,129,61.3
+smolvla_ref,0,open the middle drawer of the cabinet,7,1007,1,124,57.7
+smolvla_ref,0,open the middle drawer of the cabinet,8,1008,1,133,61.1
+smolvla_ref,0,open the middle drawer of the cabinet,9,1009,1,121,58.4
+smolvla_ref,1,put the bowl on the stove,0,1000,1,86,48.0
+smolvla_ref,1,put the bowl on the stove,1,1001,1,88,48.4
+smolvla_ref,1,put the bowl on the stove,2,1002,1,87,47.7
+smolvla_ref,1,put the bowl on the stove,3,1003,1,95,51.2
+smolvla_ref,1,put the bowl on the stove,4,1004,1,87,48.8
+smolvla_ref,1,put the bowl on the stove,5,1005,1,91,49.7
+smolvla_ref,1,put the bowl on the stove,6,1006,1,94,50.0
+smolvla_ref,1,put the bowl on the stove,7,1007,1,87,48.3
+smolvla_ref,1,put the bowl on the stove,8,1008,1,78,43.2
+smolvla_ref,1,put the bowl on the stove,9,1009,1,86,47.9
+smolvla_ref,2,put the wine bottle on top of the cabinet,0,1000,1,89,48.1
+smolvla_ref,2,put the wine bottle on top of the cabinet,1,1001,1,89,48.0
+smolvla_ref,2,put the wine bottle on top of the cabinet,2,1002,1,95,51.0
+smolvla_ref,2,put the wine bottle on top of the cabinet,3,1003,0,300,124.9
+smolvla_ref,2,put the wine bottle on top of the cabinet,4,1004,1,95,51.4
+smolvla_ref,2,put the wine bottle on top of the cabinet,5,1005,1,90,49.3
+smolvla_ref,2,put the wine bottle on top of the cabinet,6,1006,1,92,50.7
+smolvla_ref,2,put the wine bottle on top of the cabinet,7,1007,0,300,124.0
+smolvla_ref,2,put the wine bottle on top of the cabinet,8,1008,1,92,49.1
+smolvla_ref,2,put the wine bottle on top of the cabinet,9,1009,1,86,48.1
+smolvla_ref,3,open the top drawer and put the bowl inside,0,1000,1,184,87.0
+smolvla_ref,3,open the top drawer and put the bowl inside,1,1001,1,176,82.8
+smolvla_ref,3,open the top drawer and put the bowl inside,2,1002,1,185,85.2
+smolvla_ref,3,open the top drawer and put the bowl inside,3,1003,0,300,132.2
+smolvla_ref,3,open the top drawer and put the bowl inside,4,1004,0,300,132.7
+smolvla_ref,3,open the top drawer and put the bowl inside,5,1005,0,300,134.6
+smolvla_ref,3,open the top drawer and put the bowl inside,6,1006,1,182,84.5
+smolvla_ref,3,open the top drawer and put the bowl inside,7,1007,0,300,126.7
+smolvla_ref,3,open the top drawer and put the bowl inside,8,1008,1,181,85.7
+smolvla_ref,3,open the top drawer and put the bowl inside,9,1009,1,192,88.8
+smolvla_ref,4,put the bowl on top of the cabinet,0,1000,1,114,56.4
+smolvla_ref,4,put the bowl on top of the cabinet,1,1001,1,81,43.0
+smolvla_ref,4,put the bowl on top of the cabinet,2,1002,1,85,45.1
+smolvla_ref,4,put the bowl on top of the cabinet,3,1003,1,87,45.4
+smolvla_ref,4,put the bowl on top of the cabinet,4,1004,1,88,47.0
+smolvla_ref,4,put the bowl on top of the cabinet,5,1005,1,86,44.6
+smolvla_ref,4,put the bowl on top of the cabinet,6,1006,1,111,56.5
+smolvla_ref,4,put the bowl on top of the cabinet,7,1007,0,300,126.9
+smolvla_ref,4,put the bowl on top of the cabinet,8,1008,1,85,45.1
+smolvla_ref,4,put the bowl on top of the cabinet,9,1009,1,91,48.8
+smolvla_ref,5,push the plate to the front of the stove,0,1000,0,300,150.1
+smolvla_ref,5,push the plate to the front of the stove,1,1001,1,105,51.6
+smolvla_ref,5,push the plate to the front of the stove,2,1002,1,126,58.0
+smolvla_ref,5,push the plate to the front of the stove,3,1003,1,131,62.3
+smolvla_ref,5,push the plate to the front of the stove,4,1004,0,300,123.6
+smolvla_ref,5,push the plate to the front of the stove,5,1005,1,108,52.5
+smolvla_ref,5,push the plate to the front of the stove,6,1006,1,119,56.4
+smolvla_ref,5,push the plate to the front of the stove,7,1007,1,109,52.2
+smolvla_ref,5,push the plate to the front of the stove,8,1008,0,300,124.4
+smolvla_ref,5,push the plate to the front of the stove,9,1009,1,127,57.9
+smolvla_ref,6,put the cream cheese in the bowl,0,1000,0,300,130.7
+smolvla_ref,6,put the cream cheese in the bowl,1,1001,0,300,133.5
+smolvla_ref,6,put the cream cheese in the bowl,2,1002,0,300,138.1
+smolvla_ref,6,put the cream cheese in the bowl,3,1003,1,91,48.9
+smolvla_ref,6,put the cream cheese in the bowl,4,1004,0,300,134.7
+smolvla_ref,6,put the cream cheese in the bowl,5,1005,1,84,46.0
+smolvla_ref,6,put the cream cheese in the bowl,6,1006,1,90,48.4
+smolvla_ref,6,put the cream cheese in the bowl,7,1007,1,87,46.3
+smolvla_ref,6,put the cream cheese in the bowl,8,1008,1,85,47.0
+smolvla_ref,6,put the cream cheese in the bowl,9,1009,1,85,48.1
+smolvla_ref,7,turn on the stove,0,1000,1,76,41.3
+smolvla_ref,7,turn on the stove,1,1001,1,79,43.7
+smolvla_ref,7,turn on the stove,2,1002,1,262,112.2
+smolvla_ref,7,turn on the stove,3,1003,1,75,42.0
+smolvla_ref,7,turn on the stove,4,1004,1,73,41.8
+smolvla_ref,7,turn on the stove,5,1005,1,74,41.5
+smolvla_ref,7,turn on the stove,6,1006,1,83,45.6
+smolvla_ref,7,turn on the stove,7,1007,1,75,42.4
+smolvla_ref,7,turn on the stove,8,1008,1,73,40.9
+smolvla_ref,7,turn on the stove,9,1009,1,71,40.4
+smolvla_ref,8,put the bowl on the plate,0,1000,1,79,44.5
+smolvla_ref,8,put the bowl on the plate,1,1001,1,76,43.6
+smolvla_ref,8,put the bowl on the plate,2,1002,0,300,136.8
+smolvla_ref,8,put the bowl on the plate,3,1003,1,85,47.8
+smolvla_ref,8,put the bowl on the plate,4,1004,1,76,43.2
+smolvla_ref,8,put the bowl on the plate,5,1005,1,75,43.4
+smolvla_ref,8,put the bowl on the plate,6,1006,1,79,45.2
+smolvla_ref,8,put the bowl on the plate,7,1007,1,77,45.0
+smolvla_ref,8,put the bowl on the plate,8,1008,1,79,46.0
+smolvla_ref,8,put the bowl on the plate,9,1009,0,300,132.8
+smolvla_ref,9,put the wine bottle on the rack,0,1000,1,116,54.5
+smolvla_ref,9,put the wine bottle on the rack,1,1001,1,154,70.8
+smolvla_ref,9,put the wine bottle on the rack,2,1002,1,136,63.7
+smolvla_ref,9,put the wine bottle on the rack,3,1003,0,300,125.0
+smolvla_ref,9,put the wine bottle on the rack,4,1004,1,129,61.3
+smolvla_ref,9,put the wine bottle on the rack,5,1005,0,300,122.3
+smolvla_ref,9,put the wine bottle on the rack,6,1006,1,128,59.9
+smolvla_ref,9,put the wine bottle on the rack,7,1007,0,300,112.8
+smolvla_ref,9,put the wine bottle on the rack,8,1008,1,150,52.6
+smolvla_ref,9,put the wine bottle on the rack,9,1009,0,300,92.5
