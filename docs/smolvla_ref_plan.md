@@ -1,6 +1,6 @@
 # Reference row: `lerobot/smolvla_libero` under the Project 1 protocol (branch `exp/smolvla-ref`)
 
-Status: **approved 2026-12-08**: D1 = 256×256, D2 = the proposed wording, plus check K0 (observations) and the 300 GPU-min stop rule. `main` is not touched until the user says "merge".
+Status: **approved 2026-12-08**: D1 = 256×256, D2 = the proposed wording, plus check K0 (observations) and the 300 GPU-min stop rule. **Done and merged into `main` on 2026-12-08** (user: "merge"). Result: `results/smolvla_ref.md` (reference, not a competitor: 80/100 = 80.0 %, Wilson 71.1–86.7).
 
 **Question.** What does the official, pretrained `lerobot/smolvla_libero` score under *exactly* our LIBERO-Goal
 eval protocol? No training. This is a **reference row, not a competitor**: it starts from `lerobot/smolvla_base`
