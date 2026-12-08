@@ -69,3 +69,11 @@ Deviations from papers or plans. One entry per deviation.
 - W_s{seed} and A_s{seed} share the initial weights of A's parameters and the data order, but not the flow noise / t / dropout draws (the extra parameters and tokens consume random numbers): W vs A is not a paired comparison.
 - Targets: 41.1 % of frames have t+50 past the episode end; their target is the last frame (clamped, as specified). The sanity check is reported for all, unclamped and clamped val rows.
 - `ActionExpert.forward` was split into `memory()` and `queries()` (same operations, same order) so W can reuse them; tests check A's outputs are bit-identical.
+
+## Reference row `smolvla_ref` (branch `exp/smolvla-ref`, docs/smolvla_ref_plan.md)
+
+- Cameras rendered at 256×256 (LiberoEnv's default, as for A–W; approved D1, 2026-12-08). `lerobot-eval` at the pin renders 360×360 (`LiberoEnvConfig`), so `smolvla_libero` is not evaluated at `lerobot-eval`'s camera size. The checkpoint declares 3×256×256 image inputs.
+- Run through our loop (`minivla/eval_libero.py`), not `lerobot-eval`: a fresh env per episode instead of one env reset per episode (same init state e and seed 1000+e; checked, K1).
+- Flow noise drawn from the episode's own generator (`seed × 100 + task`, as our loop) and passed to SmolVLA's `select_action(noise=...)`, instead of SmolVLA's default draw from the global torch RNG (same standard-normal distribution). Each episode is seeded on its own, so results do not depend on the run order or the GPU split.
+- Determinism settings: our `setup_determinism()` (cuDNN benchmark off, deterministic algorithms) instead of `lerobot-eval`'s `cudnn.benchmark = True`. Same in both paths of check K2, so K2 is unaffected; chosen for "same seed, same result".
+- Published comparison (92 %, SmolVLA paper Table 2) is for a different model and inference scheme (VLM frozen, 100k steps, replanning after every action); see `results/smolvla_ref.md`.

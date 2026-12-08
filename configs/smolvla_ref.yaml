@@ -1,0 +1,35 @@
+# Reference row (branch exp/smolvla-ref, docs/smolvla_ref_plan.md): the official lerobot/smolvla_libero, no training,
+# evaluated with Project 1's protocol. The env and eval sections (suite, 10 episodes per task, eval_seed 1000,
+# n_action_steps 50) are inherited from base.yaml unchanged.
+inherit: base.yaml
+name: smolvla_ref
+
+reference:
+  repo_id: lerobot/smolvla_libero
+  revision: a24f1f380461b665158d52acd140152c79e8b36d  # as in the feasibility run (notebooks/00_feasibility.ipynb)
+  rename_map:                                         # as in the feasibility run and the checkpoint's train_config
+    observation.images.image: observation.images.camera1
+    observation.images.image2: observation.images.camera2
+  camera_size: 256   # D1 (approved): LiberoEnv's default, as for A-W; lerobot-eval's default is 360
+  mujoco: 3.8.1
+  lerobot_commit: b07adcc5e3ce42c26a248236dbb3571f84c28c43  # requirements-kaggle.txt
+  # D2 (approved wording), printed wherever the number is reported
+  note: "Reference row, not a competitor: lerobot/smolvla_libero was pretrained on robot data (smolvla_base), fine-tuned on all four LIBERO suites, and its VLM was fine-tuned; our models use LIBERO-Goal only and a frozen backbone."
+
+probe:
+  task: 0
+  episodes: [0, 1]
+  action_tol: 1.0e-4   # K2: first 50 actions, max abs difference
+  max_session_min: 300 # stop rule (approved): above this projected session time, ask before the full run
+
+full:
+  task_split: [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9]]  # GPU 0, GPU 1 (results do not depend on the split: per-episode seeds)
+
+# Published LIBERO-Goal success for comparison (section 4 of the plan): looked up 2026-12-08.
+published:
+  goal_pct: 92
+  source: "SmolVLA paper (Shukor et al., arXiv 2506.01844 v1), Table 2, SmolVLA (0.45B), LIBERO Goal"
+  differences:
+    - "different model: 100,000 steps x batch 64 on physical-intelligence/libero, VLM frozen (this checkpoint: 25,000 x 32 on lerobot/libero, VLM fine-tuned)"
+    - "replans after every executed action (here: 50-action chunks)"
+    - "10 trials per task; seeds, MuJoCo version and step limit not stated in the main text"
