@@ -8,7 +8,8 @@ A frozen SmolVLM2-500M backbone plus an action expert trained from scratch, eval
 - **Language:** with the instruction 77.0 % (95 % CI 72.6–80.9) vs. without 4.5 % (95 % CI 2.4–8.3).
 - **Flow matching vs. L1:** 79.0 % (95 % CI 72.8–84.1) vs. 75.0 % (95 % CI 68.6–80.5); CIs overlap, not separable at this budget.
 - **Two robots:** one policy (J_shared_s0) reached 81.0 % (95 % CI 72.2–87.5) on LIBERO-Goal and 60.0 % (95 % CI 50.2–69.1) on MT10, no resolvable difference from the single-robot models (A: 79.0 % (95 % CI 72.8–84.1); M_s0: 67.0 % (95 % CI 57.3–75.4); one seed).
-- **Auxiliary world-model loss:** W 80.0 % (95 % CI 73.9–85.0) vs. A 79.0 % (95 % CI 72.8–84.1); CIs overlap, no resolvable difference, at 1.5x the training time.
+- **World model (W, WS):** the auxiliary loss learned to predict (error 0.40x that of "nothing moves") but did not resolvably improve the actions: W 80.0 % (95 % CI 73.9–85.0) vs. A 79.0 % (95 % CI 72.8–84.1), at 1.5x the training time. Picking the best of 8 sampled chunks by predicted goal distance did not help either: WS8 79.0 % (95 % CI 72.8–84.1) vs. a random pick of the same 8 80.0 % (95 % CI 73.9–85.0), because the predictions barely depend on the action (their spread across candidates is roughly 40x below the world head's own error).
+- **Reference row, not a competitor:** `lerobot/smolvla_libero` reached 80.0 % (95 % CI 71.1–86.7) under our eval protocol (one model, 100 episodes). It is not a competitor because it was pretrained on robot data (smolvla_base), fine-tuned on all four LIBERO suites, and its VLM was fine-tuned; our models use LIBERO-Goal only and a frozen backbone.
 <!-- END glance -->
 
 ## Rollouts
@@ -113,6 +114,37 @@ Post-hoc check added after seeing the data (section "Task 5 route check"): task 
 
 So in hand position no task shows two distinct routes, which is consistent with A and C not being resolvably different. Limits: hand position only (modes in wrist rotation or gripper timing would not be detected); the thresholds are choices; this explains why a large A–C gap was not expected, not that the gap is zero. Details: [results/modality_check.md](results/modality_check.md).
 <!-- END modality -->
+
+### Reference row: `lerobot/smolvla_libero`
+
+The released SmolVLA LIBERO checkpoint, run through our own eval loop on the same 100 episodes as every model above. It is there to anchor the numbers, not to be beaten. Plan and checks: [docs/smolvla_ref_plan.md](docs/smolvla_ref_plan.md).
+
+<!-- BEGIN smolvla_ref -->
+**Reference row, not a competitor: lerobot/smolvla_libero was pretrained on robot data (smolvla_base), fine-tuned on all four LIBERO suites, and its VLM was fine-tuned; our models use LIBERO-Goal only and a frozen backbone.**
+
+Protocol (all rows): 10 tasks x 10 episodes per model, start state e, seed 1000+e, max 300 steps, MuJoCo 3.8.1, success = the simulator's flag, whole 50-step chunk then replan, cameras 256x256. The reference is one model (100 episodes); A, B, C, W pool two seeds (200 episodes).
+
+| Model | Successes | Rate (%) | Wilson 95 % CI (%) |
+|---|---|---|---|
+| SmolVLA reference (`lerobot/smolvla_libero`) | 80/100 | 80.0 | 71.1–86.7 |
+| A: language + flow matching | 158/200 | 79.0 | 72.8–84.1 |
+| B: no language + flow matching | 9/200 | 4.5 | 2.4–8.3 |
+| C: language + L1 regression | 150/200 | 75.0 | 68.6–80.5 |
+| W: A + world-model loss | 160/200 | 80.0 | 73.9–85.0 |
+
+**Published vs measured (an estimate of the setup effect, not a measurement)**
+
+- Published: **92 %** (SmolVLA paper (Shukor et al., arXiv 2506.01844 v1), Table 2, SmolVLA (0.45B), LIBERO Goal).
+- Measured here: **80.0 %** (80/100), MuJoCo 3.8.1; difference +12.0 points (published minus measured).
+- Not the same setup, so the gap mixes several effects, not only the simulator version:
+  - different model: 100,000 steps x batch 64 on physical-intelligence/libero, VLM frozen (this checkpoint: 25,000 x 32 on lerobot/libero, VLM fine-tuned)
+  - replans after every executed action (here: 50-action chunks)
+  - 10 trials per task; seeds, MuJoCo version and step limit not stated in the main text
+
+Checks of the runs: `results/smolvla_ref_probe.md` (K0-K3, probe), `results/runs/smolvla_ref.md` (full run).
+
+Full report, with per-task results: [results/smolvla_ref.md](results/smolvla_ref.md).
+<!-- END smolvla_ref -->
 
 ## Extension: two embodiments (Meta-World MT10)
 
@@ -246,6 +278,30 @@ Why the extra loss may not have helped. These are untested hypotheses, not resul
 - **The bottleneck may be elsewhere:** the failures concentrate in fine grasping tasks (cream cheese, wine bottle on the rack), which predicting the coarse future scene may not help.
 - **Too few episodes:** an effect of a few points would not be resolvable with 200 episodes per config.
 
+## Experiment WS: imagine before acting
+
+No training: W's final checkpoints (W_s0, W_s1). At each replanning step, N candidate chunks are sampled from W's flow head, W's world head predicts the image features 50 steps ahead for each, and **WS** executes the candidate whose prediction is closest to the task's goal features (the mean of the training demos' last frames). **R8**, the control, executes a random one of the same 8 candidates. Same eval protocol and episodes as A and W. Plan and pre-registered reading rule (a difference counts only if the CIs do not overlap): [docs/wm_select_plan.md](docs/wm_select_plan.md).
+
+<!-- BEGIN ws -->
+| Arm | Successes | Rate (%) | Wilson 95 % CI (%) |
+|---|---|---|---|
+| W: one sample per step (existing eval) | 160/200 | 80.0 | 73.9–85.0 |
+| WS8: lowest predicted goal distance of 8 | 158/200 | 79.0 | 72.8–84.1 |
+| R8: random pick of the same 8 (control) | 160/200 | 80.0 | 73.9–85.0 |
+| WS32: lowest predicted goal distance of 32 | 152/200 | 76.0 | 69.6–81.4 |
+
+Pre-registered reading:
+
+- WS8 vs W: **no resolvable difference** (CIs overlap).
+- WS8 vs R8: **no resolvable difference** (CIs overlap).
+- R8 vs W: **no resolvable difference** (CIs overlap).
+- WS32 vs WS8: **no resolvable difference** (CIs overlap).
+- WS32 vs W: **no resolvable difference** (CIs overlap).
+
+- **The predictions barely depend on the action:** the predicted futures of different candidate chunks differ by 0.0012 on average (pairwise MSE, WS8), roughly 40x less than the world head's own val error (0.0498 / 0.0499, W_s0 / W_s1), so ranking the candidates by predicted goal distance chooses almost on noise.
+- Full report, with per-task results and per-step diagnostics: [results/wm_select.md](results/wm_select.md).
+<!-- END ws -->
+
 ## Limitations
 
 - **Simulator version:** Kaggle runs MuJoCo 3.8.1, while published LIBERO numbers use MuJoCo 2.3.7. Our success rates are not directly comparable to published ones.
@@ -258,7 +314,7 @@ Why the extra loss may not have helped. These are untested hypotheses, not resul
 
 1. **A second seed for the joint models (plan step P3-4),** if their results fall within each other's CIs and the budget allows.
 2. **LoRA on the backbone.** Feasibility run 2 measured 3.39 GB peak GPU memory and 0.544 s/step at batch 16 on a T4 ([results/feasibility_run2.md](results/feasibility_run2.md)), so it fits the hardware.
-3. **World-model action selection.** Sample N action chunks from the flow head and score them with a learned world model, as in Project 2 ([dino-wm-reproduction](https://github.com/codewithadityard/dino-wm-reproduction)). This links the two projects.
+3. **A world model whose predictions depend on the action.** Experiment WS tried world-model action selection and found that W's world head predicts nearly the same future for every candidate chunk, so selecting with it cannot help. Selection or planning first needs a world model in which different actions lead to different predicted futures, like the action-conditioned DINO-WM used for planning in Project 2 ([dino-wm-reproduction](https://github.com/codewithadityard/dino-wm-reproduction)). Project 2 also showed the risk on the other side: optimising harder against a world model can exploit its errors.
 
 ## Reproduce
 

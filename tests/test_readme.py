@@ -89,3 +89,13 @@ def test_modality_block_matches_results():
     b = block("modality")
     assert b == modality_block()
     assert "post-hoc" in b and b.index("under the pre-registered rule") < b.index("route check")
+
+
+def test_ws_and_smolvla_blocks_match_results():
+    """WS and reference-row blocks equal what their reports give; the parsers found every arm and the reference row."""
+    from scripts.make_readme import smolvla_block, smolvla_numbers, ws_block, ws_numbers
+    assert block("ws") == ws_block()
+    assert block("smolvla_ref") == smolvla_block()
+    arms, spread, val = ws_numbers()
+    assert set(arms) == {"W", "WS8", "R8", "WS32"} and 0 < spread < min(val)
+    assert smolvla_numbers()[0][1] == 100

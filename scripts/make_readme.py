@@ -15,6 +15,9 @@ TABLE = Path("results/ablation_table.md")
 M_REPORT = Path("results/runs/M_s0.md")
 WORLD = Path("results/world_loss.md")  # experiment W report (scripts/make_world_loss_report.py)
 MODALITY = Path("results/modality_check.md")  # post-hoc modality check (scripts/modality_check.py)
+WS = Path("results/wm_select.md")  # experiment WS report (scripts/make_wm_select_report.py)
+SMOLVLA = Path("results/smolvla_ref.md")  # reference row report (scripts/make_smolvla_ref_report.py)
+PUBLISHED = "Published vs measured (an estimate of the setup effect, not a measurement)"  # section of SMOLVLA
 JOINT = ["J_shared_s0", "J_sep_s0"]
 DESIGN = {"J_shared_s0": "shared padded head + embodiment token", "J_sep_s0": "separate heads"}
 
@@ -193,13 +196,63 @@ def modality_block(report=MODALITY):
         "gap is zero. Details: [results/modality_check.md](results/modality_check.md)."])
 
 
+def rate_row(line):
+    """'| label | k/n | rate | lo–hi |' -> (label, (k, n, rate %, CI low %, CI high %)), or None for other lines."""
+    m = re.match(r"\| ([^|]+?) \| (\d+)/(\d+) \| ([\d.]+) \| ([\d.]+)–([\d.]+) \|", line)
+    return m and (m.group(1), (int(m.group(2)), int(m.group(3)), *map(float, m.groups()[3:])))
+
+
+def ws_numbers(report=WS):
+    """From results/wm_select.md: {arm: stat tuple} for W, WS8, R8, WS32 (seeds pooled); WS8's mean predicted-future
+    spread across candidates (pairwise MSE); the world head's val MSE of W_s0 and W_s1."""
+    text = report.read_text()
+    rows = [rate_row(l) for l in section(text, "Result (seeds pooled, 200 episodes each)").splitlines()]
+    arms = {label.split(":")[0]: p for label, p in filter(None, rows)}
+    spread = float(re.search(r"^\| Predicted-future spread, pairwise MSE \| ([\d.]+)", text, re.M).group(1))
+    val = [float(x) for x in re.search(r"world head val MSE [^:]*: ([\d.]+) / ([\d.]+)", text).groups()]
+    return arms, spread, val
+
+
+def ws_block(report=WS):
+    """Experiment WS section: the arms table with the pre-registered reading, and the predicted-future spread."""
+    _, spread, val = ws_numbers(report)
+    ratio = round(sum(val) / len(val) / spread, -1)  # rounded to tens: the report gives the spread to 4 decimals
+    return "\n".join([
+        section(report.read_text(), "Result (seeds pooled, 200 episodes each)"), "",
+        f"- **The predictions barely depend on the action:** the predicted futures of different candidate chunks "
+        f"differ by {spread:.4f} on average (pairwise MSE, WS8), roughly {ratio:.0f}x less than the world head's own "
+        f"val error ({val[0]:.4f} / {val[1]:.4f}, W_s0 / W_s1), so ranking the candidates by predicted goal distance "
+        "chooses almost on noise.",
+        "- Full report, with per-task results and per-step diagnostics: [results/wm_select.md](results/wm_select.md)."])
+
+
+def smolvla_numbers(report=SMOLVLA):
+    """From results/smolvla_ref.md: the reference's stat tuple and its 'reference, not a competitor' reason."""
+    text = report.read_text()
+    rows = dict(filter(None, (rate_row(l) for l in section(text, "Success rate").splitlines())))
+    why = re.search(r"^\*\*Reference row, not a competitor: (.*)\*\*$", text, re.M).group(1)
+    return rows["SmolVLA reference (`lerobot/smolvla_libero`)"], why
+
+
+def smolvla_block(report=SMOLVLA):
+    """Reference row: the report's framing and protocol lines, its success table and the published-vs-measured list."""
+    text = report.read_text()
+    return "\n".join([
+        re.search(r"^\*\*Reference row, not a competitor: .*\*\*$", text, re.M).group(0), "",
+        re.search(r"^Protocol \(all rows\): .*$", text, re.M).group(0), "",
+        section(text, "Success rate"), "",
+        f"**{PUBLISHED}**", "",
+        section(text, PUBLISHED), "",
+        "Full report, with per-task results: [results/smolvla_ref.md](results/smolvla_ref.md)."])
+
+
 def short(p):
     return f"{p[2]:.1f} % (95 % CI {p[3]:.1f}–{p[4]:.1f})"
 
 
 def glance(rows, eval_dir=EVAL_DIR):
-    """Bullets for the top of the README: language, flow vs. L1, two robots (J_shared_s0 vs. single-robot) and,
-    once results/world_loss.md exists, the auxiliary world-model loss (W vs. A)."""
+    """Bullets for the top of the README: language, flow vs. L1, two robots (J_shared_s0 vs. single-robot), the world
+    model (W vs. A, then WS8 vs. R8; once both reports exist) and the SmolVLA reference row (once its report exists)."""
     lang, nolang, a, c = pooled(rows, "AC"), pooled(rows, "B"), pooled(rows, "A"), pooled(rows, "C")
     flow = ("CIs overlap, not separable at this budget" if overlap(a, c)
             else f"CIs do not overlap: {'flow matching' if a[2] > c[2] else 'L1'} is resolvably higher")
@@ -216,14 +269,26 @@ def glance(rows, eval_dir=EVAL_DIR):
                  f"{verdict} (A: {short(a)}; M_s0: {short(m)}; one seed).")
     else:
         L.append("- **Two robots:** joint runs not finished yet.")
-    if WORLD.exists():
-        r, _, _, cost = world_numbers()
-        (wr, wl, wh), (ar, al, ah) = r["W"], r["A"]
-        w_ci = f"{wr:.1f} % (95 % CI {wl:.1f}–{wh:.1f})"
-        a_ci = f"{ar:.1f} % (95 % CI {al:.1f}–{ah:.1f})"
-        verdict = "CIs overlap, no resolvable difference" if wl <= ah and al <= wh else "CIs do not overlap"
-        L.append(f"- **Auxiliary world-model loss:** W {w_ci} vs. A {a_ci}; {verdict}, at {cost:.1f}x the training "
-                 "time.")
+    if WORLD.exists() and WS.exists():
+        r, all_rows, _, cost = world_numbers()
+        w, a_w = (None, None) + r["W"], (None, None) + r["A"]  # (rate, lo, hi) -> stat-tuple layout for short()
+        arms, spread, val = ws_numbers()
+        ws8, r8 = arms["WS8"], arms["R8"]
+        w_text = ("did not resolvably improve the actions" if overlap(w, a_w)
+                  else "the W and A CIs do not overlap (details below)")
+        same = overlap(ws8, w) and overlap(ws8, r8)
+        why_ws = (", because the predictions barely depend on the action (their spread across candidates is roughly "
+                  f"{round(sum(val) / len(val) / spread, -1):.0f}x below the world head's own error)" if same else "")
+        L.append(f"- **World model (W, WS):** the auxiliary loss learned to predict (error {all_rows:.2f}x that of "
+                 f"\"nothing moves\") but {w_text}: W {short(w)} vs. A {short(a_w)}, at {cost:.1f}x the training "
+                 f"time. Picking the best of 8 sampled chunks by predicted goal distance "
+                 f"{'did not help either' if same else 'gave a resolvable difference (details below)'}: "
+                 f"WS8 {short(ws8)} vs. a random pick of the same 8 {short(r8)}{why_ws}.")
+    if SMOLVLA.exists():
+        p, why = smolvla_numbers()
+        L.append(f"- **Reference row, not a competitor:** `lerobot/smolvla_libero` reached {short(p)} under our eval "
+                 f"protocol (one model, {p[1]} episodes). It is not a competitor because "
+                 f"{why.replace('lerobot/smolvla_libero was', 'it was', 1)}")
     return "\n".join(L)
 
 
@@ -240,6 +305,8 @@ def main():
         "joint": joint_block(),
         "world": world_block(),
         "modality": modality_block(),
+        "smolvla_ref": smolvla_block(),
+        "ws": ws_block(),
     }
     text = README.read_text()
     for name, body in blocks.items():
