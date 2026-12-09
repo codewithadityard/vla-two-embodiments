@@ -21,8 +21,10 @@ import sys
 import time
 from pathlib import Path
 
+import torch
+
 from minivla.config import load_config
-from minivla.parallel import run_mode, run_parallel
+from minivla.parallel import gpu_plan, run_jobs, run_mode
 from minivla.train import find_cache, find_input, meminfo_gb, warm_page_cache
 
 MIN_FREE_GB = 6.0  # joint runs: free memory needed after warming to run both jobs at once (decided 2026-12-02)
@@ -95,14 +97,12 @@ def main():
         t = time.time()
         warm_page_cache([cache_dir / "prefix.npy", cache_dir / "text.npy"])
         print(f"cache warmed once for both jobs in {(time.time() - t) / 60:.1f} min", flush=True)
-    jobs = [(path.split("/")[-1].removesuffix(".yaml"), gpu, [a.module, path]) for gpu, path in enumerate(a.configs)]
-    if mode == "parallel":
-        codes = run_parallel(jobs)
-    else:
-        codes = {}
-        for job in jobs:
-            codes.update(run_parallel([job]))
-    print("exit codes:", codes, flush=True)
+    n_gpus = torch.cuda.device_count()
+    mode, gpus = gpu_plan(len(a.configs), n_gpus, mode)
+    print(f"{n_gpus} GPU(s) visible: jobs run {mode} on GPU(s) {gpus}", flush=True)
+    jobs = [(path.split("/")[-1].removesuffix(".yaml"), gpu, [a.module, path]) for gpu, path in zip(gpus, a.configs)]
+    codes = run_jobs(jobs, mode)
+    print("exit codes:", codes, f"| mode: {mode}, {n_gpus} GPU(s) visible", flush=True)
     sys.exit(1 if any(codes.values()) else 0)
 
 

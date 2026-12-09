@@ -1,0 +1,101 @@
+run,env_task,instruction,episode,seed,success,steps,seconds
+WS8_s0,0,open the middle drawer of the cabinet,0,1000,1,118,75.1
+WS8_s0,0,open the middle drawer of the cabinet,1,1001,1,147,51.0
+WS8_s0,0,open the middle drawer of the cabinet,2,1002,1,116,43.2
+WS8_s0,0,open the middle drawer of the cabinet,3,1003,1,118,44.0
+WS8_s0,0,open the middle drawer of the cabinet,4,1004,1,116,43.7
+WS8_s0,0,open the middle drawer of the cabinet,5,1005,1,120,44.4
+WS8_s0,0,open the middle drawer of the cabinet,6,1006,1,116,42.3
+WS8_s0,0,open the middle drawer of the cabinet,7,1007,1,110,41.2
+WS8_s0,0,open the middle drawer of the cabinet,8,1008,1,117,43.2
+WS8_s0,0,open the middle drawer of the cabinet,9,1009,1,117,43.4
+WS8_s0,1,put the bowl on the stove,0,1000,1,87,36.6
+WS8_s0,1,put the bowl on the stove,1,1001,1,79,34.2
+WS8_s0,1,put the bowl on the stove,2,1002,1,93,39.0
+WS8_s0,1,put the bowl on the stove,3,1003,1,82,34.8
+WS8_s0,1,put the bowl on the stove,4,1004,1,93,37.9
+WS8_s0,1,put the bowl on the stove,5,1005,1,78,33.8
+WS8_s0,1,put the bowl on the stove,6,1006,1,92,37.7
+WS8_s0,1,put the bowl on the stove,7,1007,1,97,38.9
+WS8_s0,1,put the bowl on the stove,8,1008,1,76,32.5
+WS8_s0,1,put the bowl on the stove,9,1009,1,93,37.3
+WS8_s0,2,put the wine bottle on top of the cabinet,0,1000,1,85,35.8
+WS8_s0,2,put the wine bottle on top of the cabinet,1,1001,1,95,38.2
+WS8_s0,2,put the wine bottle on top of the cabinet,2,1002,1,91,37.6
+WS8_s0,2,put the wine bottle on top of the cabinet,3,1003,1,96,39.3
+WS8_s0,2,put the wine bottle on top of the cabinet,4,1004,1,90,37.3
+WS8_s0,2,put the wine bottle on top of the cabinet,5,1005,1,85,35.7
+WS8_s0,2,put the wine bottle on top of the cabinet,6,1006,1,98,39.8
+WS8_s0,2,put the wine bottle on top of the cabinet,7,1007,1,99,40.5
+WS8_s0,2,put the wine bottle on top of the cabinet,8,1008,1,89,37.8
+WS8_s0,2,put the wine bottle on top of the cabinet,9,1009,1,86,36.3
+WS8_s0,3,open the top drawer and put the bowl inside,0,1000,0,300,99.9
+WS8_s0,3,open the top drawer and put the bowl inside,1,1001,1,170,60.1
+WS8_s0,3,open the top drawer and put the bowl inside,2,1002,0,300,100.0
+WS8_s0,3,open the top drawer and put the bowl inside,3,1003,1,176,63.1
+WS8_s0,3,open the top drawer and put the bowl inside,4,1004,1,178,63.8
+WS8_s0,3,open the top drawer and put the bowl inside,5,1005,1,193,67.2
+WS8_s0,3,open the top drawer and put the bowl inside,6,1006,1,186,64.5
+WS8_s0,3,open the top drawer and put the bowl inside,7,1007,1,199,67.9
+WS8_s0,3,open the top drawer and put the bowl inside,8,1008,1,174,61.5
+WS8_s0,3,open the top drawer and put the bowl inside,9,1009,1,189,67.4
+WS8_s0,4,put the bowl on top of the cabinet,0,1000,1,87,36.3
+WS8_s0,4,put the bowl on top of the cabinet,1,1001,1,80,34.3
+WS8_s0,4,put the bowl on top of the cabinet,2,1002,1,86,36.2
+WS8_s0,4,put the bowl on top of the cabinet,3,1003,1,85,35.2
+WS8_s0,4,put the bowl on top of the cabinet,4,1004,1,80,33.2
+WS8_s0,4,put the bowl on top of the cabinet,5,1005,1,74,32.1
+WS8_s0,4,put the bowl on top of the cabinet,6,1006,1,85,35.9
+WS8_s0,4,put the bowl on top of the cabinet,7,1007,1,82,35.3
+WS8_s0,4,put the bowl on top of the cabinet,8,1008,1,82,34.7
+WS8_s0,4,put the bowl on top of the cabinet,9,1009,1,81,33.2
+WS8_s0,5,push the plate to the front of the stove,0,1000,0,300,90.2
+WS8_s0,5,push the plate to the front of the stove,1,1001,1,110,39.9
+WS8_s0,5,push the plate to the front of the stove,2,1002,1,177,57.5
+WS8_s0,5,push the plate to the front of the stove,3,1003,0,300,90.0
+WS8_s0,5,push the plate to the front of the stove,4,1004,1,138,47.0
+WS8_s0,5,push the plate to the front of the stove,5,1005,1,102,38.2
+WS8_s0,5,push the plate to the front of the stove,6,1006,0,300,95.3
+WS8_s0,5,push the plate to the front of the stove,7,1007,0,300,95.5
+WS8_s0,5,push the plate to the front of the stove,8,1008,1,123,43.1
+WS8_s0,5,push the plate to the front of the stove,9,1009,1,142,47.6
+WS8_s0,6,put the cream cheese in the bowl,0,1000,1,93,36.3
+WS8_s0,6,put the cream cheese in the bowl,1,1001,1,95,37.2
+WS8_s0,6,put the cream cheese in the bowl,2,1002,0,300,99.7
+WS8_s0,6,put the cream cheese in the bowl,3,1003,0,300,98.3
+WS8_s0,6,put the cream cheese in the bowl,4,1004,0,300,99.7
+WS8_s0,6,put the cream cheese in the bowl,5,1005,1,109,40.6
+WS8_s0,6,put the cream cheese in the bowl,6,1006,0,300,98.4
+WS8_s0,6,put the cream cheese in the bowl,7,1007,0,300,98.4
+WS8_s0,6,put the cream cheese in the bowl,8,1008,0,300,98.4
+WS8_s0,6,put the cream cheese in the bowl,9,1009,0,300,96.7
+WS8_s0,7,turn on the stove,0,1000,1,83,33.1
+WS8_s0,7,turn on the stove,1,1001,1,81,32.5
+WS8_s0,7,turn on the stove,2,1002,1,195,64.7
+WS8_s0,7,turn on the stove,3,1003,1,74,31.5
+WS8_s0,7,turn on the stove,4,1004,1,77,31.6
+WS8_s0,7,turn on the stove,5,1005,1,79,32.7
+WS8_s0,7,turn on the stove,6,1006,0,300,94.3
+WS8_s0,7,turn on the stove,7,1007,1,136,48.8
+WS8_s0,7,turn on the stove,8,1008,1,74,31.6
+WS8_s0,7,turn on the stove,9,1009,1,156,55.4
+WS8_s0,8,put the bowl on the plate,0,1000,1,75,32.1
+WS8_s0,8,put the bowl on the plate,1,1001,1,77,33.0
+WS8_s0,8,put the bowl on the plate,2,1002,1,83,34.2
+WS8_s0,8,put the bowl on the plate,3,1003,1,75,32.6
+WS8_s0,8,put the bowl on the plate,4,1004,1,81,34.1
+WS8_s0,8,put the bowl on the plate,5,1005,1,73,31.2
+WS8_s0,8,put the bowl on the plate,6,1006,1,72,31.7
+WS8_s0,8,put the bowl on the plate,7,1007,1,87,36.1
+WS8_s0,8,put the bowl on the plate,8,1008,1,69,30.2
+WS8_s0,8,put the bowl on the plate,9,1009,1,80,33.6
+WS8_s0,9,put the wine bottle on the rack,0,1000,0,300,98.1
+WS8_s0,9,put the wine bottle on the rack,1,1001,1,122,44.0
+WS8_s0,9,put the wine bottle on the rack,2,1002,0,300,94.0
+WS8_s0,9,put the wine bottle on the rack,3,1003,0,300,94.6
+WS8_s0,9,put the wine bottle on the rack,4,1004,0,300,96.9
+WS8_s0,9,put the wine bottle on the rack,5,1005,0,300,94.0
+WS8_s0,9,put the wine bottle on the rack,6,1006,1,117,44.0
+WS8_s0,9,put the wine bottle on the rack,7,1007,1,136,47.7
+WS8_s0,9,put the wine bottle on the rack,8,1008,1,152,53.3
+WS8_s0,9,put the wine bottle on the rack,9,1009,1,142,49.9

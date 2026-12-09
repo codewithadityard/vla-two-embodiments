@@ -77,3 +77,12 @@ Deviations from papers or plans. One entry per deviation.
 - Flow noise drawn from the episode's own generator (`seed × 100 + task`, as our loop) and passed to SmolVLA's `select_action(noise=...)`, instead of SmolVLA's default draw from the global torch RNG (same standard-normal distribution). Each episode is seeded on its own, so results do not depend on the run order or the GPU split.
 - Determinism settings: our `setup_determinism()` (cuDNN benchmark off, deterministic algorithms) instead of `lerobot-eval`'s `cudnn.benchmark = True`. Same in both paths of check K2, so K2 is unaffected; chosen for "same seed, same result".
 - Published comparison (92 %, SmolVLA paper Table 2) is for a different model and inference scheme (VLM frozen, 100k steps, replanning after every action); see `results/smolvla_ref.md`.
+
+## Experiment WS: "imagine before acting" with W's world head (branch `exp/wm-select`, plan approved 2026-12-05, docs/wm_select_plan.md)
+- Not merged into `main` until the user says so. No training: W_s0 / W_s1 final checkpoints from `vla-w-pair` v1.
+- World query at scoring (user decision at approval): the world head also reads the flow query tokens (x_t, t), which the request did not specify. Used: t = 1 and x_t = one noise draw shared by all N candidates (separate seeded generator), so the candidates differ only in the clean chunk; t near 1 is the most common training time under Beta(1.5, 1).
+- Goals are keyed by instruction string (`configs/libero_goal_tasks.yaml`), because the dataset's task_index differs from the LIBERO env task id (env task 0 = dataset task 9).
+- Goal = mean over training episodes of the pooled + LayerNorm-ed last-frame tokens (each frame normalised first, then averaged), so the goal itself is not LayerNorm-ed. The MSE to this mean ranks candidates like the average MSE to all of the task's training last frames.
+- At scoring the clean chunk has no padded steps (`clean_pad` all False); in training, steps past the episode end were masked out.
+- Candidate spread is reported as the mean pairwise MSE (`pairwise_ms`), not the mean pairwise RMS distance named in the plan: same information, computed without an N x N array.
+- The goal-feature hand computation test runs in the Kaggle CPU session (needs torch's pooling), not on the laptop as the plan listed; the laptop tests cover the train-only frame selection on the real table.

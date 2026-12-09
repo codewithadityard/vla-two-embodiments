@@ -1,0 +1,4 @@
+inherit: ../WS_select.yaml
+name: WS8_s1
+checkpoint: W_s1
+seed: 1

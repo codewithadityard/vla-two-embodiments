@@ -109,6 +109,8 @@ def evaluate(cfg, policy, run_name, csv_path, video_dir, tasks=None, episodes=No
                 obs = canonical_observation(env.reset(seed=seed)[0])
                 instruction = env.task_description
                 g = torch.Generator(device="cuda").manual_seed(seed * 100 + task)
+                if hasattr(policy, "start_episode"):  # experiment WS: per-episode seeds and step log
+                    policy.start_episode(task, ep, seed)
                 queue, frames, success, steps = [], [], False, 0
                 for steps in range(1, env._max_episode_steps + 1):
                     main = to_hwc_uint8(obs["observation.images.image"])
@@ -125,6 +127,8 @@ def evaluate(cfg, policy, run_name, csv_path, video_dir, tasks=None, episodes=No
                     if terminated or truncated:
                         break
                 env.close()
+                if hasattr(policy, "end_episode"):
+                    policy.end_episode(success, steps)
                 sec = time.time() - t0
                 save_gif(frames, video_dir / f"task{task}_ep{ep}_{'success' if success else 'fail'}.gif")
                 row = [run_name, task, instruction, ep, seed, int(success), steps, round(sec, 1)]

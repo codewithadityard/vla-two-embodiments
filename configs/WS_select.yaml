@@ -1,0 +1,16 @@
+# Experiment WS (branch exp/wm-select, docs/wm_select_plan.md): "imagine before acting" with W's world head.
+# No training: W's final checkpoint (run file: checkpoint) picks one of N candidate chunks per replanning step.
+# The model, its stats and the world-head settings come from the checkpoint; split, data, backbone, eval from base.yaml.
+inherit: base.yaml
+select:
+  n: 8              # candidates per replanning step
+  rule: min         # min = lowest predicted goal distance; random = control R8 (scores ignored)
+  score_t: 1.0      # flow time of the world query; x_t = one noise draw shared by all candidates (approved 2026-12-05)
+  score_seed: 7     # world-query noise: torch generator per episode, seed score_seed * 1e6 + (1000 + e) * 100 + task
+  pick_seed: 11     # control R8: numpy generator per episode, default_rng([pick_seed, 1000 + e, task])
+  tasks_file: configs/libero_goal_tasks.yaml
+probe:              # scripts/wm_select_probe.py (plan section 9)
+  task: 0
+  episodes: [0, 3]  # one success and one failure in W's logs for both seeds
+  n: [1, 8, 32]
+  max_eval_min: 180 # go rule: projected eval per 100 episodes, per model

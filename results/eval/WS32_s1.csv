@@ -1,0 +1,101 @@
+run,env_task,instruction,episode,seed,success,steps,seconds
+WS32_s1,0,open the middle drawer of the cabinet,0,1000,1,120,94.4
+WS32_s1,0,open the middle drawer of the cabinet,1,1001,1,115,56.7
+WS32_s1,0,open the middle drawer of the cabinet,2,1002,1,118,56.8
+WS32_s1,0,open the middle drawer of the cabinet,3,1003,1,150,67.3
+WS32_s1,0,open the middle drawer of the cabinet,4,1004,1,117,56.3
+WS32_s1,0,open the middle drawer of the cabinet,5,1005,1,120,58.0
+WS32_s1,0,open the middle drawer of the cabinet,6,1006,1,120,56.6
+WS32_s1,0,open the middle drawer of the cabinet,7,1007,1,141,62.4
+WS32_s1,0,open the middle drawer of the cabinet,8,1008,0,300,118.2
+WS32_s1,0,open the middle drawer of the cabinet,9,1009,1,118,55.8
+WS32_s1,1,put the bowl on the stove,0,1000,1,84,46.0
+WS32_s1,1,put the bowl on the stove,1,1001,1,83,44.3
+WS32_s1,1,put the bowl on the stove,2,1002,1,89,47.3
+WS32_s1,1,put the bowl on the stove,3,1003,1,88,47.9
+WS32_s1,1,put the bowl on the stove,4,1004,1,86,45.0
+WS32_s1,1,put the bowl on the stove,5,1005,1,81,43.8
+WS32_s1,1,put the bowl on the stove,6,1006,1,84,45.5
+WS32_s1,1,put the bowl on the stove,7,1007,1,94,48.7
+WS32_s1,1,put the bowl on the stove,8,1008,1,85,44.7
+WS32_s1,1,put the bowl on the stove,9,1009,1,100,50.9
+WS32_s1,2,put the wine bottle on top of the cabinet,0,1000,1,81,44.0
+WS32_s1,2,put the wine bottle on top of the cabinet,1,1001,0,300,128.1
+WS32_s1,2,put the wine bottle on top of the cabinet,2,1002,0,300,130.8
+WS32_s1,2,put the wine bottle on top of the cabinet,3,1003,1,112,56.6
+WS32_s1,2,put the wine bottle on top of the cabinet,4,1004,1,96,50.5
+WS32_s1,2,put the wine bottle on top of the cabinet,5,1005,0,300,132.1
+WS32_s1,2,put the wine bottle on top of the cabinet,6,1006,1,105,52.8
+WS32_s1,2,put the wine bottle on top of the cabinet,7,1007,0,300,130.5
+WS32_s1,2,put the wine bottle on top of the cabinet,8,1008,0,300,126.9
+WS32_s1,2,put the wine bottle on top of the cabinet,9,1009,1,92,47.0
+WS32_s1,3,open the top drawer and put the bowl inside,0,1000,0,300,124.5
+WS32_s1,3,open the top drawer and put the bowl inside,1,1001,1,227,97.8
+WS32_s1,3,open the top drawer and put the bowl inside,2,1002,0,300,125.5
+WS32_s1,3,open the top drawer and put the bowl inside,3,1003,0,300,123.7
+WS32_s1,3,open the top drawer and put the bowl inside,4,1004,1,184,82.6
+WS32_s1,3,open the top drawer and put the bowl inside,5,1005,1,190,85.3
+WS32_s1,3,open the top drawer and put the bowl inside,6,1006,1,182,81.6
+WS32_s1,3,open the top drawer and put the bowl inside,7,1007,0,300,125.0
+WS32_s1,3,open the top drawer and put the bowl inside,8,1008,0,300,127.9
+WS32_s1,3,open the top drawer and put the bowl inside,9,1009,1,196,88.6
+WS32_s1,4,put the bowl on top of the cabinet,0,1000,1,91,48.7
+WS32_s1,4,put the bowl on top of the cabinet,1,1001,1,78,43.6
+WS32_s1,4,put the bowl on top of the cabinet,2,1002,1,82,43.3
+WS32_s1,4,put the bowl on top of the cabinet,3,1003,1,88,45.2
+WS32_s1,4,put the bowl on top of the cabinet,4,1004,1,78,42.4
+WS32_s1,4,put the bowl on top of the cabinet,5,1005,1,87,46.2
+WS32_s1,4,put the bowl on top of the cabinet,6,1006,1,82,44.3
+WS32_s1,4,put the bowl on top of the cabinet,7,1007,1,86,45.2
+WS32_s1,4,put the bowl on top of the cabinet,8,1008,1,78,42.1
+WS32_s1,4,put the bowl on top of the cabinet,9,1009,1,86,45.9
+WS32_s1,5,push the plate to the front of the stove,0,1000,1,129,56.5
+WS32_s1,5,push the plate to the front of the stove,1,1001,1,132,59.8
+WS32_s1,5,push the plate to the front of the stove,2,1002,1,121,55.0
+WS32_s1,5,push the plate to the front of the stove,3,1003,0,300,115.5
+WS32_s1,5,push the plate to the front of the stove,4,1004,1,107,50.2
+WS32_s1,5,push the plate to the front of the stove,5,1005,0,300,117.2
+WS32_s1,5,push the plate to the front of the stove,6,1006,1,106,48.6
+WS32_s1,5,push the plate to the front of the stove,7,1007,0,300,117.2
+WS32_s1,5,push the plate to the front of the stove,8,1008,0,300,117.9
+WS32_s1,5,push the plate to the front of the stove,9,1009,1,116,52.1
+WS32_s1,6,put the cream cheese in the bowl,0,1000,1,184,83.1
+WS32_s1,6,put the cream cheese in the bowl,1,1001,0,300,125.1
+WS32_s1,6,put the cream cheese in the bowl,2,1002,0,300,128.6
+WS32_s1,6,put the cream cheese in the bowl,3,1003,1,87,44.6
+WS32_s1,6,put the cream cheese in the bowl,4,1004,0,300,129.0
+WS32_s1,6,put the cream cheese in the bowl,5,1005,0,300,128.5
+WS32_s1,6,put the cream cheese in the bowl,6,1006,1,89,46.0
+WS32_s1,6,put the cream cheese in the bowl,7,1007,1,97,49.0
+WS32_s1,6,put the cream cheese in the bowl,8,1008,0,300,130.6
+WS32_s1,6,put the cream cheese in the bowl,9,1009,1,89,45.8
+WS32_s1,7,turn on the stove,0,1000,1,89,45.3
+WS32_s1,7,turn on the stove,1,1001,1,67,37.8
+WS32_s1,7,turn on the stove,2,1002,1,78,42.5
+WS32_s1,7,turn on the stove,3,1003,1,75,39.9
+WS32_s1,7,turn on the stove,4,1004,0,300,122.3
+WS32_s1,7,turn on the stove,5,1005,1,82,40.9
+WS32_s1,7,turn on the stove,6,1006,1,72,39.4
+WS32_s1,7,turn on the stove,7,1007,1,79,42.3
+WS32_s1,7,turn on the stove,8,1008,1,77,40.3
+WS32_s1,7,turn on the stove,9,1009,1,76,40.6
+WS32_s1,8,put the bowl on the plate,0,1000,1,83,43.9
+WS32_s1,8,put the bowl on the plate,1,1001,1,75,39.4
+WS32_s1,8,put the bowl on the plate,2,1002,1,81,42.5
+WS32_s1,8,put the bowl on the plate,3,1003,1,73,40.3
+WS32_s1,8,put the bowl on the plate,4,1004,1,81,41.5
+WS32_s1,8,put the bowl on the plate,5,1005,1,74,38.7
+WS32_s1,8,put the bowl on the plate,6,1006,1,82,43.8
+WS32_s1,8,put the bowl on the plate,7,1007,1,79,42.1
+WS32_s1,8,put the bowl on the plate,8,1008,1,74,39.7
+WS32_s1,8,put the bowl on the plate,9,1009,1,97,46.4
+WS32_s1,9,put the wine bottle on the rack,0,1000,1,143,61.4
+WS32_s1,9,put the wine bottle on the rack,1,1001,1,123,56.1
+WS32_s1,9,put the wine bottle on the rack,2,1002,1,160,69.1
+WS32_s1,9,put the wine bottle on the rack,3,1003,0,300,119.7
+WS32_s1,9,put the wine bottle on the rack,4,1004,0,300,120.7
+WS32_s1,9,put the wine bottle on the rack,5,1005,1,113,52.0
+WS32_s1,9,put the wine bottle on the rack,6,1006,0,300,119.5
+WS32_s1,9,put the wine bottle on the rack,7,1007,1,152,66.7
+WS32_s1,9,put the wine bottle on the rack,8,1008,1,160,67.0
+WS32_s1,9,put the wine bottle on the rack,9,1009,0,300,114.4
