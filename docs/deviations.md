@@ -86,3 +86,13 @@ Deviations from papers or plans. One entry per deviation.
 - At scoring the clean chunk has no padded steps (`clean_pad` all False); in training, steps past the episode end were masked out.
 - Candidate spread is reported as the mean pairwise MSE (`pairwise_ms`), not the mean pairwise RMS distance named in the plan: same information, computed without an N x N array.
 - The goal-feature hand computation test runs in the Kaggle CPU session (needs torch's pooling), not on the laptop as the plan listed; the laptop tests cover the train-only frame selection on the real table.
+
+## Modality check (post-hoc analysis; branch `exp/modality-check`, docs/modality_check_plan.md)
+
+- Post-hoc analysis that explains the A vs C result; not a headline number. Rule pre-registered and approved
+  2026-12-08 before the real data was loaded.
+- Synthetic sanity demos: the plan said "1 cm noise per frame". Implemented as a smooth per-demo deviation of about
+  1 cm std per axis (3 low-frequency sinusoids) plus 0.1 mm per-frame jitter. Independent 1 cm noise on every frame
+  would add about 1.6 cm of path length per frame, so the arc length would mostly measure noise (that is, time), and the
+  smooth simulator hand positions in the real data do not look like that. Decided while coding, before the real data
+  was loaded.

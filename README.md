@@ -104,6 +104,16 @@ Full table: [results/ablation_table.md](results/ablation_table.md). Per-episode 
 
 **How to read A vs. C.** A is a few points ahead of C, but the two confidence intervals overlap widely, and the two seeds of A differ by about as much as A and C do. This is a null result at this budget: the experiment cannot tell the two heads apart. It is *not* evidence that they are equal.
 
+<!-- BEGIN modality -->
+**Why flow matching ≈ L1 here (post-hoc analysis, added after the results; not a headline result).** Flow matching should beat L1 regression when the demos contain several distinct ways of doing a task. We aligned each task's demos by normalized path length and, at 10 matched points, fitted 1 vs. 2 clusters to the hand positions, under a rule fixed before looking at the data (2 clusters must win on BIC, be far apart, each hold a real share of the demos and be clearly separated, at 3 or more consecutive points).
+
+**1 of 10 tasks multimodal under the pre-registered rule** (4 conditions, X = 5 cm). Without condition 4 (Ashman's D, descriptive only): 1 of 10.
+
+Post-hoc check added after seeing the data (section "Task 5 route check"): task 5's split is **ALIGNMENT ARTIFACT** (smaller cluster's median distance to the main route 2.61 cm, threshold 5 cm).
+
+So in hand position no task shows two distinct routes, which is consistent with A and C not being resolvably different. Limits: hand position only (modes in wrist rotation or gripper timing would not be detected); the thresholds are choices; this explains why a large A–C gap was not expected, not that the gap is zero. Details: [results/modality_check.md](results/modality_check.md).
+<!-- END modality -->
+
 ## Extension: two embodiments (Meta-World MT10)
 
 Plan: [docs/p3_metaworld_plan.md](docs/p3_metaworld_plan.md); data report: [docs/data_report_metaworld.md](docs/data_report_metaworld.md). Every deviation is in the P3 part of [docs/deviations.md](docs/deviations.md).

@@ -14,6 +14,7 @@ README = Path("README.md")
 TABLE = Path("results/ablation_table.md")
 M_REPORT = Path("results/runs/M_s0.md")
 WORLD = Path("results/world_loss.md")  # experiment W report (scripts/make_world_loss_report.py)
+MODALITY = Path("results/modality_check.md")  # post-hoc modality check (scripts/modality_check.py)
 JOINT = ["J_shared_s0", "J_sep_s0"]
 DESIGN = {"J_shared_s0": "shared padded head + embodiment token", "J_sep_s0": "separate heads"}
 
@@ -175,6 +176,23 @@ def world_block(report=WORLD):
         "- Full report: [results/world_loss.md](results/world_loss.md)."])
 
 
+def modality_block(report=MODALITY):
+    """Post-hoc modality check: the two lines of the report's Overall section (headline, then the route check)."""
+    headline_line, route_line = section(report.read_text(), "Overall").split("\n\n")
+    return "\n".join([
+        "**Why flow matching ≈ L1 here (post-hoc analysis, added after the results; not a headline result).** "
+        "Flow matching should beat L1 regression when the demos contain several distinct ways of doing a task. "
+        "We aligned each task's demos by normalized path length and, at 10 matched points, fitted 1 vs. 2 clusters "
+        "to the hand positions, under a rule fixed before looking at the data (2 clusters must win on BIC, be far "
+        "apart, each hold a real share of the demos and be clearly separated, at 3 or more consecutive points).", "",
+        headline_line, "",
+        route_line, "",
+        "So in hand position no task shows two distinct routes, which is consistent with A and C not being "
+        "resolvably different. Limits: hand position only (modes in wrist rotation or gripper timing would not be "
+        "detected); the thresholds are choices; this explains why a large A–C gap was not expected, not that the "
+        "gap is zero. Details: [results/modality_check.md](results/modality_check.md)."])
+
+
 def short(p):
     return f"{p[2]:.1f} % (95 % CI {p[3]:.1f}–{p[4]:.1f})"
 
@@ -221,6 +239,7 @@ def main():
         "mw_baseline": mw_baseline_block(),
         "joint": joint_block(),
         "world": world_block(),
+        "modality": modality_block(),
     }
     text = README.read_text()
     for name, body in blocks.items():
