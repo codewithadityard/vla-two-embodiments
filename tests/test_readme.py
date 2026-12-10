@@ -81,6 +81,39 @@ def test_joint_block_when_the_joint_csvs_exist(tmp_path):
     assert f"{JOINT[0]} vs. M_s0: +50.0 points; the CIs do not overlap: {JOINT[0]} is resolvably higher." in b
     assert f"{JOINT[1]} vs. M_s0: +0.0 points; the CIs overlap: no resolvable difference." in b
     assert "| 0: instr 0 | 15/20 | 1/10 | 8/10 |" in b
+    assert b.startswith(expected_joint_summary(tmp_path))
+    assert "| J_shared_s0 (1 seed) | both | 10.0 % (95 % CI " in b  # 2/20 LIBERO successes in the fake CSVs
+
+
+def expected_joint_summary(eval_dir):
+    """The summary table at the top of the joint block, rebuilt directly from the eval CSVs (independent of
+    make_readme's stat/short helpers), followed by the line under it and the first line of the old content."""
+    from minivla.stats import wilson
+    from scripts.make_results_table import read_rows
+
+    def cell(rows):
+        k, n = sum(r["success"] for r in rows), len(rows)
+        lo, hi = wilson(k, n)
+        return f"{100 * k / n:.1f} % (95 % CI {100 * lo:.1f}–{100 * hi:.1f})"
+
+    a = [r for r in load_rows(eval_dir) if r["run"] in ("A_s0", "A_s1")]
+    j = {(n, robot): read_rows(eval_dir / f"{n}_{robot}.csv") for n in ("J_shared_s0", "J_sep_s0")
+         for robot in ("libero", "mt10")}
+    return "\n".join([
+        "Both robots, final checkpoints (success rate, Wilson 95 % CI):", "",
+        "| Model | Trained on | LIBERO-Goal (Franka, 7-D) | MT10 (Sawyer, 4-D) |", "|---|---|---|---|",
+        f"| A (A_s0 + A_s1, pooled) | LIBERO only | {cell(a)} | – |",
+        f"| M_s0 (1 seed) | MT10 only | – | {cell(read_rows(eval_dir / 'M_s0.csv'))} |",
+        *[f"| {n} (1 seed) | both | {cell(j[n, 'libero'])} | {cell(j[n, 'mt10'])} |"
+          for n in ("J_shared_s0", "J_sep_s0")],
+        "", "Each model is compared only with the single-robot model on the same robot; the two columns are different "
+        "tasks and are not averaged.", "",
+        "Meta-World MT10 (final checkpoints):"])
+
+
+def test_joint_summary_matches_csvs():
+    """The joint block starts with the both-robots summary, numbers recomputed from results/eval/."""
+    assert block("joint").startswith(expected_joint_summary(Path("results/eval")))
 
 
 def test_modality_block_matches_results():
