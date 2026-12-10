@@ -82,7 +82,7 @@ def test_joint_block_when_the_joint_csvs_exist(tmp_path):
     assert f"{JOINT[1]} vs. M_s0: +0.0 points; the CIs overlap: no resolvable difference." in b
     assert "| 0: instr 0 | 15/20 | 1/10 | 8/10 |" in b
     assert b.startswith(expected_joint_summary(tmp_path))
-    assert "| J_shared_s0 (1 seed) | both | 10.0 % (95 % CI " in b  # 2/20 LIBERO successes in the fake CSVs
+    assert "| Joint, shared head (1 seed) | both | **10.0%** (" in b  # 2/20 LIBERO successes in the fake CSVs
 
 
 def expected_joint_summary(eval_dir):
@@ -94,17 +94,18 @@ def expected_joint_summary(eval_dir):
     def cell(rows):
         k, n = sum(r["success"] for r in rows), len(rows)
         lo, hi = wilson(k, n)
-        return f"{100 * k / n:.1f} % (95 % CI {100 * lo:.1f}–{100 * hi:.1f})"
+        return f"**{100 * k / n:.1f}%** ({100 * lo:.1f}–{100 * hi:.1f})"
 
     a = [r for r in load_rows(eval_dir) if r["run"] in ("A_s0", "A_s1")]
     j = {(n, robot): read_rows(eval_dir / f"{n}_{robot}.csv") for n in ("J_shared_s0", "J_sep_s0")
          for robot in ("libero", "mt10")}
+    names = {"J_shared_s0": "Joint, shared head (1 seed)", "J_sep_s0": "Joint, separate heads (1 seed)"}
     return "\n".join([
-        "Both robots, final checkpoints (success rate, Wilson 95 % CI):", "",
+        "Both robots, final checkpoints. Success rate with 95% confidence interval in brackets:", "",
         "| Model | Trained on | LIBERO-Goal (Franka, 7-D) | MT10 (Sawyer, 4-D) |", "|---|---|---|---|",
-        f"| A (A_s0 + A_s1, pooled) | LIBERO only | {cell(a)} | – |",
-        f"| M_s0 (1 seed) | MT10 only | – | {cell(read_rows(eval_dir / 'M_s0.csv'))} |",
-        *[f"| {n} (1 seed) | both | {cell(j[n, 'libero'])} | {cell(j[n, 'mt10'])} |"
+        f"| A (2 seeds, pooled) | LIBERO only | {cell(a)} | – |",
+        f"| M (1 seed) | MT10 only | – | {cell(read_rows(eval_dir / 'M_s0.csv'))} |",
+        *[f"| {names[n]} | both | {cell(j[n, 'libero'])} | {cell(j[n, 'mt10'])} |"
           for n in ("J_shared_s0", "J_sep_s0")],
         "", "Each model is compared only with the single-robot model on the same robot; the two columns are different "
         "tasks and are not averaged.", "",
