@@ -119,7 +119,14 @@ def joint_block(eval_dir=EVAL_DIR):
     lib.update({n: read_rows(joint_files(eval_dir, n)[1]) for n in JOINT})
     s_mt = {k: stat(v) for k, v in mt.items()}
     s_lib = {k: stat(v) for k, v in lib.items()}
-    L = ["Meta-World MT10 (final checkpoints):", ""] + stat_table(mt)
+    L = ["Both robots, final checkpoints (success rate, Wilson 95 % CI):", "",
+         "| Model | Trained on | LIBERO-Goal (Franka, 7-D) | MT10 (Sawyer, 4-D) |", "|---|---|---|---|",
+         f"| A (A_s0 + A_s1, pooled) | LIBERO only | {short(s_lib['A (A_s0 + A_s1)'])} | – |",
+         f"| M_s0 (1 seed) | MT10 only | – | {short(s_mt['M_s0'])} |"]
+    L += [f"| {n} (1 seed) | both | {short(s_lib[n])} | {short(s_mt[n])} |" for n in JOINT]
+    L += ["", "Each model is compared only with the single-robot model on the same robot; the two columns are "
+          "different tasks and are not averaged.", ""]
+    L += ["Meta-World MT10 (final checkpoints):", ""] + stat_table(mt)
     L += ["", "LIBERO-Goal (final checkpoints; A from Project 1, same eval protocol and episodes):", ""]
     L += stat_table(lib)
     L += ["", "Comparisons fixed in the plan before any eval, read as in Project 1 (a difference counts only if the "

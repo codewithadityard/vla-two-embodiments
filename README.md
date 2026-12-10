@@ -193,6 +193,17 @@ Joint models only if >= 6/10 successes on at least 4 of the 7 easy MT10 tasks.
 ### Joint models: results
 
 <!-- BEGIN joint -->
+Both robots, final checkpoints (success rate, Wilson 95 % CI):
+
+| Model | Trained on | LIBERO-Goal (Franka, 7-D) | MT10 (Sawyer, 4-D) |
+|---|---|---|---|
+| A (A_s0 + A_s1, pooled) | LIBERO only | 79.0 % (95 % CI 72.8–84.1) | – |
+| M_s0 (1 seed) | MT10 only | – | 67.0 % (95 % CI 57.3–75.4) |
+| J_shared_s0 (1 seed) | both | 81.0 % (95 % CI 72.2–87.5) | 60.0 % (95 % CI 50.2–69.1) |
+| J_sep_s0 (1 seed) | both | 75.0 % (95 % CI 65.7–82.5) | 64.0 % (95 % CI 54.2–72.7) |
+
+Each model is compared only with the single-robot model on the same robot; the two columns are different tasks and are not averaged.
+
 Meta-World MT10 (final checkpoints):
 
 | Model | Successes | Rate (%) | Wilson 95 % CI (%) |
